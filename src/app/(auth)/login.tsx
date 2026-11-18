@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import {
@@ -16,12 +15,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { BrandLogo } from "@/components/brand-logo";
 import { AuthPalette } from "@/constants/auth-palette";
+import { Colors, FontFamily, Radius, Spacing } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { login } from "@/services/auth";
-
-const NOMBRE_TIENDA = "CLOSETLY";
-const SERIF = Platform.select({ ios: "Georgia", default: "serif" });
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -59,20 +57,16 @@ export default function LoginScreen() {
     }
   };
 
+  const esquema = useColorScheme() === "dark" ? "dark" : "light";
+  const fondo = Colors[esquema].background;
+
   const borde = (campo: "user" | "pass") => ({
     borderColor: foco === campo ? c.borderFocus : c.border,
     backgroundColor: c.field,
   });
 
   return (
-    <View style={styles.flex}>
-      <Image
-        source={require("../../../assets/images/login-bg.png")}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-      />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} />
-
+    <View style={[styles.flex, { backgroundColor: fondo }]}>
       <SafeAreaView style={styles.flex}>
         <KeyboardAvoidingView
           style={styles.flex}
@@ -84,36 +78,45 @@ export default function LoginScreen() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.brand}>
-              <Text
-                style={[styles.wordmark, { color: c.text, fontFamily: SERIF }]}
-              >
-                {NOMBRE_TIENDA}
-              </Text>
-              <View style={[styles.rule, { backgroundColor: c.text }]} />
-              <Text
-                style={[styles.title, { color: c.text, fontFamily: SERIF }]}
-              >
-                Bienvenido
+              <BrandLogo variant="stacked" size={150} />
+            </View>
+
+            <View style={styles.encabezado}>
+              <Text style={[styles.title, { color: c.text }]}>Iniciar sesión</Text>
+              <Text style={[styles.desc, { color: c.muted }]}>
+                Accede a tu cuenta y disfruta de una experiencia personalizada
               </Text>
             </View>
 
             <View style={styles.form}>
-              <TextInput
-                value={username}
-                onChangeText={setUsername}
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!loading}
-                returnKeyType="next"
-                onSubmitEditing={() => passRef.current?.focus()}
-                onFocus={() => setFoco("user")}
-                onBlur={() => setFoco(null)}
-                placeholder="Usuario"
-                placeholderTextColor={c.muted}
-                style={[styles.input, borde("user"), { color: c.text }]}
-              />
+              <View style={[styles.campo, borde("user")]}>
+                <Ionicons
+                  name="person-outline"
+                  size={20}
+                  color={foco === "user" ? c.text : c.muted}
+                />
+                <TextInput
+                  value={username}
+                  onChangeText={setUsername}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!loading}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passRef.current?.focus()}
+                  onFocus={() => setFoco("user")}
+                  onBlur={() => setFoco(null)}
+                  placeholder="Usuario"
+                  placeholderTextColor={c.muted}
+                  style={[styles.input, { color: c.text }]}
+                />
+              </View>
 
-              <View style={[styles.passWrap, borde("pass")]}>
+              <View style={[styles.campo, borde("pass")]}>
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={20}
+                  color={foco === "pass" ? c.text : c.muted}
+                />
                 <TextInput
                   ref={passRef}
                   value={password}
@@ -128,7 +131,7 @@ export default function LoginScreen() {
                   onBlur={() => setFoco(null)}
                   placeholder="Contraseña"
                   placeholderTextColor={c.muted}
-                  style={[styles.passInput, { color: c.text }]}
+                  style={[styles.input, { color: c.text }]}
                 />
                 <Pressable
                   onPress={() => setVerPass((v) => !v)}
@@ -173,18 +176,31 @@ export default function LoginScreen() {
                   <ActivityIndicator color={c.buttonText} />
                 ) : (
                   <Text style={[styles.buttonText, { color: c.buttonText }]}>
-                    INICIAR SESIÓN
+                    Iniciar sesión
                   </Text>
                 )}
               </Pressable>
 
+              <View style={styles.divisor}>
+                <View style={[styles.linea, { backgroundColor: c.border }]} />
+                <Text style={[styles.divisorTxt, { color: c.muted }]}>
+                  ¿Aún no tienes cuenta?
+                </Text>
+                <View style={[styles.linea, { backgroundColor: c.border }]} />
+              </View>
+
               <Pressable
                 onPress={() => router.push("/register")}
                 accessibilityRole="button"
-                style={styles.link}
+                style={({ pressed }) => [
+                  styles.button,
+                  styles.outline,
+                  { borderColor: c.text },
+                  pressed && styles.dim,
+                ]}
               >
-                <Text style={[styles.linkText, { color: c.text }]}>
-                  Crear una cuenta
+                <Text style={[styles.buttonText, { color: c.text }]}>
+                  Registrarme
                 </Text>
               </Pressable>
             </View>
@@ -200,51 +216,51 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 28,
-    paddingVertical: 32,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.five,
     maxWidth: 520,
     width: "100%",
     alignSelf: "center",
   },
-  brand: { alignItems: "center", marginBottom: 36 },
-  wordmark: { fontSize: 36, letterSpacing: 8, fontWeight: "400" },
-  rule: { width: 36, height: 1.5, marginVertical: 14 },
-  title: { fontSize: 22, fontWeight: "400", letterSpacing: 1 },
-  form: { gap: 14 },
-  input: {
+  brand: { alignItems: "center", marginBottom: Spacing.four },
+  encabezado: { gap: Spacing.one, marginBottom: Spacing.four },
+  title: { fontFamily: FontFamily.bold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5 },
+  desc: { fontFamily: FontFamily.regular, fontSize: 15, lineHeight: 22 },
+  form: { gap: Spacing.three },
+  campo: {
     height: 54,
     borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 16,
-    fontSize: 16,
-  },
-  passWrap: {
-    height: 54,
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 16,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.three,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: Spacing.two + 2,
   },
-  passInput: { flex: 1, height: 54, fontSize: 16 },
+  input: { flex: 1, minWidth: 0, height: 52, fontFamily: FontFamily.regular, fontSize: 15 },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    padding: 12,
-    borderRadius: 4,
+    gap: Spacing.two,
+    padding: Spacing.three - 4,
+    borderRadius: Radius.md,
   },
-  errorText: { flex: 1, fontSize: 13 },
+  errorText: { flex: 1, fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 18 },
   button: {
     height: 54,
-    borderRadius: 4,
+    borderRadius: Radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
+    marginTop: Spacing.one,
   },
-  buttonText: { fontSize: 13, fontWeight: "700", letterSpacing: 2.5 },
+  outline: { borderWidth: 1.5, marginTop: 0 },
+  buttonText: { fontFamily: FontFamily.semibold, fontSize: 16, lineHeight: 22 },
   dim: { opacity: 0.65 },
-  link: { alignItems: "center", paddingVertical: 10 },
-  linkText: { fontSize: 14, textDecorationLine: "underline" },
+  divisor: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+    marginTop: Spacing.three,
+  },
+  linea: { flex: 1, height: 1 },
+  divisorTxt: { fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 18 },
 });

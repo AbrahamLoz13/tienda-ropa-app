@@ -3,7 +3,8 @@ import { Pressable, StyleSheet } from "react-native";
 import { ColorDot } from "@/components/color-dot";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { FontFamily, Radius, Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 import type { ColorOpcion } from "@/types/color";
 
 export function ColorChip({
@@ -15,6 +16,7 @@ export function ColorChip({
   activo: boolean;
   onPress: () => void;
 }) {
+  const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -24,7 +26,10 @@ export function ColorChip({
     >
       <ThemedView
         type="backgroundElement"
-        style={[styles.chip, activo && styles.activo]}
+        style={[
+          styles.chip,
+          activo && { borderColor: theme.text, backgroundColor: theme.card },
+        ]}
       >
         <ColorDot hex={color.hex} multicolor={color.valor === "multicolor"} />
         <ThemedText
@@ -45,10 +50,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 16,
-    borderWidth: 2,
+    borderRadius: Radius.pill,
+    borderWidth: 1.5,
     borderColor: "transparent",
   },
-  activo: { borderColor: "#208AEF" },
-  textoActivo: { fontWeight: "700" },
+  textoActivo: { fontFamily: FontFamily.semibold },
 });

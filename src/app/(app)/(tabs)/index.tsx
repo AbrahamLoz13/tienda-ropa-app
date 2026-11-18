@@ -14,7 +14,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import {
+  EmptyState,
+  LogoBar,
+  SearchBarButton,
+  SectionHeader,
+} from "@/components/ui-closetly";
+import { FontFamily, Radius, Spacing, formatoPrecio } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/use-theme";
 import { getCategorias } from "@/services/categorias";
@@ -71,71 +77,100 @@ export default function Inicio() {
   const abrirCategoria = (id: string, nombre: string) =>
     router.push({ pathname: "/categoria/[id]", params: { id, nombre } });
 
+  const portada = novedades.find((p) => p.imagen)?.imagen ?? null;
+
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={["top"]}>
+        <LogoBar />
         <ScrollView
           contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={theme.text}
+            />
           }
         >
           <View style={styles.header}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Bienvenido{user ? "," : ""}
+            <ThemedText type="default" style={styles.saludo}>
+              Hola{user ? `, ${user.username}` : ""}, bienvenido a
             </ThemedText>
-            <ThemedText type="subtitle">
-              {user ? user.username : "Tienda de ropa"}
+            <ThemedText type="title">Closetly</ThemedText>
+            <ThemedText type="small" themeColor="muted">
+              Moda urbana para tu estilo
             </ThemedText>
           </View>
 
-          <Pressable
+          <SearchBarButton
             onPress={() => router.push("/buscar")}
-            accessibilityRole="search"
-            style={styles.searchWrap}
-          >
-            <ThemedView type="backgroundElement" style={styles.fakeSearch}>
-              <Ionicons name="search" size={18} color={theme.textSecondary} />
-              <ThemedText themeColor="textSecondary">
-                Buscar y filtrar prendas
-              </ThemedText>
-            </ThemedView>
-          </Pressable>
+            style={styles.search}
+          />
 
           {loading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" />
+              <ActivityIndicator size="large" color={theme.text} />
             </View>
           ) : error && novedades.length === 0 ? (
-            <View style={styles.center}>
-              <ThemedText>No se pudo cargar el inicio.</ThemedText>
-              <Pressable
-                onPress={() => {
-                  setLoading(true);
-                  cargar().finally(() => setLoading(false));
-                }}
-                style={styles.button}
-              >
-                <ThemedText style={styles.buttonText}>Reintentar</ThemedText>
-              </Pressable>
-            </View>
+            <EmptyState
+              icon="cloud-offline-outline"
+              title="No se pudo cargar el inicio."
+              message="Revisa tu conexión e intenta de nuevo."
+              actionLabel="Reintentar"
+              onAction={() => {
+                setLoading(true);
+                cargar().finally(() => setLoading(false));
+              }}
+            />
           ) : (
             <>
-              <View style={styles.seccion}>
-                <View style={styles.seccionHeader}>
-                  <ThemedText type="subtitle" style={styles.titulo}>
-                    Novedades
+              {/* Banner principal: usa la foto real de la prenda más reciente */}
+              <Pressable
+                onPress={() => abrirCategoria("todas", "Todas las prendas")}
+                accessibilityRole="button"
+                accessibilityLabel="Ver la nueva colección"
+                style={({ pressed }) => [
+                  styles.banner,
+                  { backgroundColor: theme.backgroundSelected },
+                  pressed && styles.pressed,
+                ]}
+              >
+                {portada ? (
+                  <Image
+                    source={{ uri: portada }}
+                    style={styles.bannerFoto}
+                    contentFit="contain"
+                    transition={250}
+                  />
+                ) : (
+                  <View style={[styles.bannerFoto, styles.sinFoto]}>
+                    <Ionicons name="shirt-outline" size={64} color={theme.textSecondary} />
+                  </View>
+                )}
+                <View style={styles.bannerTexto}>
+                  <ThemedText style={styles.bannerTitulo}>
+                    {"Nueva\nColección"}
                   </ThemedText>
-                  <Pressable
-                    onPress={() => abrirCategoria("todas", "Todas las prendas")}
-                    hitSlop={8}
-                  >
-                    <ThemedText type="link">Ver todas</ThemedText>
-                  </Pressable>
+                  <View style={[styles.bannerBoton, { backgroundColor: theme.primary }]}>
+                    <ThemedText style={[styles.bannerBotonTxt, { color: theme.onPrimary }]}>
+                      Ver ahora
+                    </ThemedText>
+                    <Ionicons name="arrow-forward" size={16} color={theme.onPrimary} />
+                  </View>
                 </View>
+              </Pressable>
+
+              <View style={styles.seccion}>
+                <SectionHeader
+                  title="Novedades"
+                  actionLabel="Ver todas"
+                  onAction={() => abrirCategoria("todas", "Todas las prendas")}
+                />
 
                 {novedades.length === 0 ? (
-                  <ThemedText themeColor="textSecondary" style={styles.vacio}>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.vacio}>
                     Todavía no hay prendas.
                   </ThemedText>
                 ) : (
@@ -150,21 +185,23 @@ export default function Inicio() {
                         onPress={() => abrirPrenda(p.id)}
                         accessibilityRole="button"
                         accessibilityLabel={`Ver ${p.nombre}`}
-                        style={({ pressed }) => pressed && styles.pressed}
+                        style={({ pressed }) => [styles.tarjeta, pressed && styles.pressed]}
                       >
-                        <ThemedView
-                          type="backgroundElement"
-                          style={styles.tarjeta}
+                        <View
+                          style={[
+                            styles.tarjetaFoto,
+                            { backgroundColor: theme.backgroundElement },
+                          ]}
                         >
                           {p.imagen ? (
                             <Image
                               source={{ uri: p.imagen }}
-                              style={styles.tarjetaFoto}
+                              style={StyleSheet.absoluteFill}
                               contentFit="cover"
-                              transition={150}
+                              transition={200}
                             />
                           ) : (
-                            <View style={[styles.tarjetaFoto, styles.sinFoto]}>
+                            <View style={styles.sinFoto}>
                               <Ionicons
                                 name="image-outline"
                                 size={28}
@@ -172,24 +209,20 @@ export default function Inicio() {
                               />
                             </View>
                           )}
-                          {p.es_favorito && (
-                            <View style={styles.corazon}>
-                              <Ionicons
-                                name="heart"
-                                size={14}
-                                color="#d9534f"
-                              />
-                            </View>
-                          )}
-                          <View style={styles.tarjetaInfo}>
-                            <ThemedText type="smallBold" numberOfLines={1}>
-                              {p.nombre}
-                            </ThemedText>
-                            <ThemedText type="smallBold">
-                              ${p.precio}
-                            </ThemedText>
+                          <View style={[styles.corazon, { backgroundColor: theme.card }]}>
+                            <Ionicons
+                              name={p.es_favorito ? "heart" : "heart-outline"}
+                              size={15}
+                              color={theme.text}
+                            />
                           </View>
-                        </ThemedView>
+                        </View>
+                        <ThemedText type="small" numberOfLines={1} style={styles.tarjetaNombre}>
+                          {p.nombre}
+                        </ThemedText>
+                        <ThemedText style={styles.precio}>
+                          {formatoPrecio(p.precio)}
+                        </ThemedText>
                       </Pressable>
                     ))}
                   </ScrollView>
@@ -197,11 +230,13 @@ export default function Inicio() {
               </View>
 
               <View style={styles.seccion}>
-                <ThemedText type="subtitle" style={styles.titulo}>
-                  Categorías
-                </ThemedText>
+                <SectionHeader
+                  title="Categorías"
+                  actionLabel="Ver catálogo"
+                  onAction={() => router.push("/catalogo")}
+                />
                 {categorias.length === 0 ? (
-                  <ThemedText themeColor="textSecondary" style={styles.vacio}>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.vacio}>
                     Todavía no hay categorías.
                   </ThemedText>
                 ) : (
@@ -218,35 +253,31 @@ export default function Inicio() {
                         accessibilityLabel={`Ver ${c.nombre}`}
                         style={({ pressed }) => [
                           styles.cat,
+                          { backgroundColor: theme.backgroundElement },
                           pressed && styles.pressed,
                         ]}
                       >
                         {c.imagen ? (
                           <Image
                             source={{ uri: c.imagen }}
-                            style={styles.catFoto}
+                            style={StyleSheet.absoluteFill}
                             contentFit="cover"
-                            transition={150}
+                            transition={200}
                           />
                         ) : (
-                          <ThemedView
-                            type="backgroundElement"
-                            style={[styles.catFoto, styles.sinFoto]}
-                          >
+                          <View style={styles.sinFoto}>
                             <Ionicons
                               name="shirt-outline"
-                              size={28}
+                              size={30}
                               color={theme.textSecondary}
                             />
-                          </ThemedView>
+                          </View>
                         )}
-                        <ThemedText
-                          type="small"
-                          numberOfLines={1}
-                          style={styles.catNombre}
-                        >
-                          {c.nombre}
-                        </ThemedText>
+                        <View style={[styles.catPill, { backgroundColor: theme.card }]}>
+                          <ThemedText numberOfLines={1} style={styles.catNombre}>
+                            {c.nombre}
+                          </ThemedText>
+                        </View>
                       </Pressable>
                     ))}
                   </ScrollView>
@@ -265,54 +296,89 @@ const styles = StyleSheet.create({
   content: { paddingBottom: Spacing.five },
   header: {
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    gap: 2,
+    paddingTop: Spacing.three,
   },
-  searchWrap: { padding: Spacing.three },
-  fakeSearch: {
+  saludo: { fontFamily: FontFamily.semibold, fontSize: 17 },
+  search: { marginHorizontal: Spacing.three, marginTop: Spacing.three },
+  center: { paddingVertical: Spacing.six, alignItems: "center" },
+  pressed: { opacity: 0.8 },
+  banner: {
+    marginHorizontal: Spacing.three,
+    marginTop: Spacing.four,
+    height: 190,
+    borderRadius: Radius.xl,
+    overflow: "hidden",
+    justifyContent: "center",
+  },
+  bannerFoto: {
+    position: "absolute",
+    top: Spacing.three,
+    bottom: Spacing.three,
+    right: Spacing.two,
+    width: "52%",
+  },
+  bannerTexto: { paddingHorizontal: Spacing.four, gap: Spacing.three, width: "55%" },
+  bannerTitulo: {
+    fontFamily: FontFamily.bold,
+    fontSize: 28,
+    lineHeight: 32,
+    letterSpacing: -0.5,
+  },
+  bannerBoton: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "flex-start",
     gap: Spacing.two,
-    height: 44,
+    borderRadius: Radius.pill,
     paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+    paddingVertical: Spacing.two,
   },
-  center: {
-    paddingVertical: Spacing.five,
-    alignItems: "center",
-    gap: Spacing.three,
+  bannerBotonTxt: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
   },
-  seccion: { gap: Spacing.two, marginBottom: Spacing.three },
-  seccionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingRight: Spacing.three,
-  },
-  titulo: { paddingHorizontal: Spacing.three },
+  seccion: { gap: Spacing.three, marginTop: Spacing.four },
   vacio: { paddingHorizontal: Spacing.three },
   carrusel: { paddingHorizontal: Spacing.three, gap: Spacing.three },
-  pressed: { opacity: 0.7 },
-  tarjeta: { width: 150, borderRadius: 12, overflow: "hidden" },
-  tarjetaFoto: { width: 150, height: 150 },
-  sinFoto: { alignItems: "center", justifyContent: "center" },
+  tarjeta: { width: 150 },
+  tarjetaFoto: {
+    width: 150,
+    height: 186,
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+  },
+  sinFoto: { flex: 1, alignItems: "center", justifyContent: "center" },
   corazon: {
     position: "absolute",
     top: Spacing.two,
     right: Spacing.two,
-    backgroundColor: "#ffffffdd",
-    borderRadius: 12,
-    padding: 4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  tarjetaInfo: { padding: Spacing.two, gap: 2 },
-  cat: { width: 84, alignItems: "center", gap: Spacing.one },
-  catFoto: { width: 72, height: 72, borderRadius: 36 },
-  catNombre: { textAlign: "center" },
-  button: {
-    backgroundColor: "#208AEF",
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: 8,
+  tarjetaNombre: { marginTop: Spacing.two },
+  precio: { fontFamily: FontFamily.bold, fontSize: 15, lineHeight: 22 },
+  cat: {
+    width: 128,
+    height: 150,
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+    justifyContent: "flex-end",
   },
-  buttonText: { color: "#fff", fontWeight: "700" },
+  catPill: {
+    alignSelf: "flex-start",
+    maxWidth: "90%",
+    margin: Spacing.two,
+    paddingHorizontal: Spacing.two + 2,
+    paddingVertical: Spacing.one,
+    borderRadius: Radius.pill,
+  },
+  catNombre: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 13,
+    lineHeight: 18,
+  },
 });

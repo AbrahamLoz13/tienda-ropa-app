@@ -6,7 +6,7 @@ import { PrimaryButton } from "@/components/primary-button";
 import { TextField } from "@/components/text-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { FontFamily, Radius, Spacing } from "@/constants/theme";
 import { useCatalogo } from "@/context/CatalogoContext";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -50,15 +50,24 @@ function Chip({
   activo: boolean;
   onPress: () => void;
 }) {
+  const theme = useTheme();
   return (
-    <Pressable onPress={onPress}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: activo }}
+    >
       <ThemedView
         type="backgroundElement"
-        style={[styles.chip, activo && styles.chipActivo]}
+        style={[styles.chip, activo && { backgroundColor: theme.primary }]}
       >
         <ThemedText
           type="small"
-          style={activo ? styles.chipTextoActivo : undefined}
+          style={
+            activo
+              ? [styles.chipTextoActivo, { color: theme.onPrimary }]
+              : undefined
+          }
         >
           {label}
         </ThemedText>
@@ -99,10 +108,13 @@ export function FiltrosModal({ visible, inicial, onClose, onApply }: Props) {
       <View style={styles.backdrop}>
         <Pressable style={styles.flex} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: theme.background }]}>
+          <View style={[styles.asa, { backgroundColor: theme.borderStrong }]} />
           <View style={styles.header}>
             <ThemedText type="subtitle">Filtros</ThemedText>
-            <Pressable onPress={() => setF(FILTROS_VACIOS)}>
-              <ThemedText type="link">Limpiar</ThemedText>
+            <Pressable onPress={() => setF(FILTROS_VACIOS)} hitSlop={8}>
+              <ThemedText type="small" style={styles.limpiar}>
+                Limpiar
+              </ThemedText>
             </Pressable>
           </View>
 
@@ -173,7 +185,7 @@ export function FiltrosModal({ visible, inicial, onClose, onApply }: Props) {
             </View>
           </ScrollView>
 
-          <View style={styles.footer}>
+          <View style={[styles.footer, { borderTopColor: theme.border }]}>
             <PrimaryButton title="Aplicar filtros" onPress={() => onApply(f)} />
           </View>
         </View>
@@ -184,13 +196,21 @@ export function FiltrosModal({ visible, inicial, onClose, onApply }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: "#00000088" },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: {
     maxHeight: "85%",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: Spacing.three,
+    borderTopLeftRadius: Radius.xl + 4,
+    borderTopRightRadius: Radius.xl + 4,
+    paddingTop: Spacing.two,
   },
+  asa: {
+    alignSelf: "center",
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    marginBottom: Spacing.two,
+  },
+  limpiar: { fontFamily: FontFamily.semibold, textDecorationLine: "underline" },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -202,9 +222,8 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 16,
+    borderRadius: Radius.pill,
   },
-  chipActivo: { backgroundColor: "#208AEF" },
-  chipTextoActivo: { color: "#fff" },
-  footer: { padding: Spacing.three },
+  chipTextoActivo: { fontFamily: FontFamily.semibold },
+  footer: { padding: Spacing.three, borderTopWidth: 1 },
 });

@@ -19,7 +19,7 @@ import { PrimaryButton } from "@/components/primary-button";
 import { TextField } from "@/components/text-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { FontFamily, Radius, Spacing } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalogo } from "@/context/CatalogoContext";
 import { useTheme } from "@/hooks/use-theme";
@@ -45,6 +45,7 @@ function Chip({
   activo: boolean;
   onPress: () => void;
 }) {
+  const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -53,11 +54,15 @@ function Chip({
     >
       <ThemedView
         type="backgroundElement"
-        style={[styles.chip, activo && styles.chipActivo]}
+        style={[styles.chip, activo && { backgroundColor: theme.primary }]}
       >
         <ThemedText
           type="small"
-          style={activo ? styles.chipTextoActivo : undefined}
+          style={
+            activo
+              ? [styles.chipTextoActivo, { color: theme.onPrimary }]
+              : undefined
+          }
         >
           {label}
         </ThemedText>
@@ -130,6 +135,8 @@ export default function PrendaForm() {
   const elegirImagen = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [4, 5],
       quality: 0.6,
     });
     if (!res.canceled) setImagenUri(res.assets[0].uri);
@@ -178,11 +185,19 @@ export default function PrendaForm() {
   };
 
   const titulo = id ? "Editar prenda" : "Nueva prenda";
+  const opcionesHeader = {
+    headerShown: true,
+    title: titulo,
+    headerShadowVisible: false,
+    headerBackButtonDisplayMode: "minimal" as const,
+    headerTintColor: theme.text,
+    headerTitleStyle: { fontFamily: FontFamily.semibold },
+  };
 
   if (!isStaff) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: titulo }} />
+        <Stack.Screen options={opcionesHeader} />
         <ThemedText>Solo los administradores pueden hacer esto.</ThemedText>
       </ThemedView>
     );
@@ -191,8 +206,8 @@ export default function PrendaForm() {
   if (loading) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: titulo }} />
-        <ActivityIndicator size="large" />
+        <Stack.Screen options={opcionesHeader} />
+        <ActivityIndicator size="large" color={theme.text} />
       </ThemedView>
     );
   }
@@ -200,7 +215,7 @@ export default function PrendaForm() {
   if (loadError) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: titulo }} />
+        <Stack.Screen options={opcionesHeader} />
         <ThemedText>No se pudo cargar el formulario.</ThemedText>
         <View style={styles.retry}>
           <PrimaryButton title="Reintentar" onPress={cargarTodo} />
@@ -213,13 +228,13 @@ export default function PrendaForm() {
 
   return (
     <ThemedView style={styles.flex}>
-      <Stack.Screen options={{ headerShown: true, title: titulo }} />
+      <Stack.Screen options={opcionesHeader} />
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
         {errors.non_field_errors ? (
-          <ThemedText style={styles.error}>
+          <ThemedText style={[styles.error, { color: theme.danger }]}>
             {errors.non_field_errors}
           </ThemedText>
         ) : null}
@@ -231,7 +246,13 @@ export default function PrendaForm() {
             accessibilityRole="button"
             accessibilityLabel="Elegir foto"
           >
-            <ThemedView type="backgroundElement" style={styles.photo}>
+            <ThemedView
+              type="backgroundElement"
+              style={[
+                styles.photo,
+                !preview && { borderWidth: 1.5, borderStyle: "dashed", borderColor: theme.borderStrong },
+              ]}
+            >
               {preview ? (
                 <Image
                   source={{ uri: preview }}
@@ -258,7 +279,7 @@ export default function PrendaForm() {
             </ThemedText>
           ) : null}
           {errors.imagen ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
               {errors.imagen}
             </ThemedText>
           ) : null}
@@ -301,7 +322,7 @@ export default function PrendaForm() {
             ))}
           </View>
           {errors.marca ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
               {errors.marca}
             </ThemedText>
           ) : null}
@@ -320,7 +341,7 @@ export default function PrendaForm() {
             ))}
           </View>
           {errors.color ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
               {errors.color}
             </ThemedText>
           ) : null}
@@ -348,7 +369,7 @@ export default function PrendaForm() {
             ))}
           </View>
           {errors.talla ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
               {errors.talla}
             </ThemedText>
           ) : null}
@@ -367,7 +388,7 @@ export default function PrendaForm() {
             ))}
           </View>
           {errors.categoria ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
               {errors.categoria}
             </ThemedText>
           ) : null}
@@ -411,7 +432,7 @@ const styles = StyleSheet.create({
   photo: {
     width: "100%",
     aspectRatio: 1,
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     overflow: "hidden",
   },
   photoEmpty: {
@@ -424,10 +445,9 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 16,
+    borderRadius: Radius.pill,
   },
-  chipActivo: { backgroundColor: "#208AEF" },
-  chipTextoActivo: { color: "#fff", fontWeight: "700" },
+  chipTextoActivo: { fontFamily: FontFamily.semibold },
   multiline: { height: 96, paddingTop: 12, textAlignVertical: "top" },
-  error: { color: "#d9534f" },
+  error: {},
 });

@@ -3,19 +3,19 @@ import { Image } from "expo-image";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Pressable,
-    RefreshControl,
-    StyleSheet,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  TextInput,
+  View,
 } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { FontFamily, Radius, Spacing, formatoPrecio } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/use-theme";
 import { eliminarPrenda, getPrendas } from "@/services/prendas";
@@ -154,7 +154,16 @@ export default function PanelPrendas() {
   if (!isStaff) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: "Administrar" }} />
+        <Stack.Screen
+          options={{
+            headerShown: true,
+            title: "Administrar",
+            headerShadowVisible: false,
+            headerBackButtonDisplayMode: "minimal",
+            headerTintColor: theme.text,
+            headerTitleStyle: { fontFamily: FontFamily.semibold },
+          }}
+        />
         <ThemedText>Solo los administradores pueden ver esto.</ThemedText>
       </ThemedView>
     );
@@ -181,9 +190,9 @@ export default function PanelPrendas() {
           accessibilityLabel="Eliminar seleccionadas"
         >
           {borrando ? (
-            <ActivityIndicator />
+            <ActivityIndicator color={theme.text} />
           ) : (
-            <Ionicons name="trash-outline" size={24} color="#d9534f" />
+            <Ionicons name="trash-outline" size={24} color={theme.danger} />
           )}
         </Pressable>
       </View>
@@ -193,7 +202,7 @@ export default function PanelPrendas() {
         hitSlop={10}
         accessibilityLabel="Agregar prenda"
       >
-        <Ionicons name="add-circle-outline" size={28} color="#208AEF" />
+        <Ionicons name="add-circle-outline" size={28} color={theme.text} />
       </Pressable>
     );
 
@@ -208,23 +217,33 @@ export default function PanelPrendas() {
       >
         <ThemedView
           type="backgroundElement"
-          style={[styles.fila, marcada && styles.filaMarcada]}
+          style={[
+            styles.fila,
+            { backgroundColor: theme.card, borderColor: theme.border },
+            marcada && { borderColor: theme.text, backgroundColor: theme.backgroundElement },
+          ]}
         >
           {modoSeleccion && (
             <Ionicons
               name={marcada ? "checkbox" : "square-outline"}
               size={24}
-              color={marcada ? "#208AEF" : theme.textSecondary}
+              color={marcada ? theme.text : theme.textSecondary}
             />
           )}
           {item.imagen ? (
             <Image
               source={{ uri: item.imagen }}
-              style={styles.foto}
+              style={[styles.foto, { backgroundColor: theme.backgroundElement }]}
               contentFit="cover"
             />
           ) : (
-            <View style={[styles.foto, styles.sinFoto]}>
+            <View
+              style={[
+                styles.foto,
+                styles.sinFoto,
+                { backgroundColor: theme.backgroundElement },
+              ]}
+            >
               <Ionicons
                 name="image-outline"
                 size={20}
@@ -241,11 +260,17 @@ export default function PanelPrendas() {
               themeColor="textSecondary"
               numberOfLines={1}
             >
-              {item.categoria_nombre} · {item.talla} · ${item.precio}
+              {item.categoria_nombre} · Talla {item.talla}
             </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {item.stock > 0 ? `Stock: ${item.stock}` : "Agotado"}
-            </ThemedText>
+            <View style={styles.filaPie}>
+              <ThemedText type="smallBold">{formatoPrecio(item.precio)}</ThemedText>
+              <ThemedText
+                type="caption"
+                style={{ color: item.stock > 0 ? theme.textSecondary : theme.danger }}
+              >
+                {item.stock > 0 ? `Stock: ${item.stock}` : "Agotado"}
+              </ThemedText>
+            </View>
           </View>
           {!modoSeleccion && (
             <Ionicons
@@ -267,6 +292,10 @@ export default function PanelPrendas() {
           title: modoSeleccion
             ? `${seleccion.size} seleccionada${seleccion.size === 1 ? "" : "s"}`
             : "Administrar prendas",
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: "minimal",
+          headerTintColor: theme.text,
+          headerTitleStyle: { fontFamily: FontFamily.semibold },
           headerRight,
           headerLeft: modoSeleccion
             ? () => (
@@ -283,8 +312,14 @@ export default function PanelPrendas() {
       />
 
       <View style={styles.barra}>
-        <ThemedView type="backgroundElement" style={styles.search}>
-          <Ionicons name="search" size={18} color={theme.textSecondary} />
+        <ThemedView
+          type="backgroundElement"
+          style={[
+            styles.search,
+            { backgroundColor: theme.card, borderColor: theme.borderStrong },
+          ]}
+        >
+          <Ionicons name="search-outline" size={20} color={theme.text} />
           <TextInput
             value={texto}
             onChangeText={setTexto}
@@ -313,7 +348,7 @@ export default function PanelPrendas() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={theme.text} />
         </View>
       ) : error && prendas.length === 0 ? (
         <View style={styles.center}>
@@ -323,9 +358,11 @@ export default function PanelPrendas() {
               setLoading(true);
               cargar(1, true).finally(() => setLoading(false));
             }}
-            style={styles.button}
+            style={[styles.button, { backgroundColor: theme.primary }]}
           >
-            <ThemedText style={styles.buttonText}>Reintentar</ThemedText>
+            <ThemedText style={[styles.buttonText, { color: theme.onPrimary }]}>
+              Reintentar
+            </ThemedText>
           </Pressable>
         </View>
       ) : (
@@ -336,7 +373,11 @@ export default function PanelPrendas() {
           extraData={seleccion}
           contentContainerStyle={styles.list}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={theme.text}
+            />
           }
           onEndReached={onEndReached}
           onEndReachedThreshold={0.5}
@@ -377,32 +418,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    height: 44,
-    borderRadius: 12,
+    height: 50,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
   },
-  input: { flex: 1, height: 44 },
+  input: { flex: 1, minWidth: 0, height: 48, fontFamily: FontFamily.regular, fontSize: 15 },
   tip: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
   list: { padding: Spacing.three, paddingTop: 0, gap: Spacing.two },
   fila: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.three,
-    padding: Spacing.two,
-    borderRadius: 12,
-    borderWidth: 2,
+    padding: Spacing.two + 2,
+    borderRadius: Radius.lg,
+    borderWidth: 1.5,
     borderColor: "transparent",
   },
-  filaMarcada: { borderColor: "#208AEF" },
-  foto: { width: 56, height: 56, borderRadius: 8 },
+  foto: { width: 64, height: 72, borderRadius: Radius.md },
+  filaPie: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 2,
+  },
   sinFoto: { alignItems: "center", justifyContent: "center" },
   datos: { flex: 1, gap: 2 },
   empty: { textAlign: "center", marginTop: Spacing.five },
   footer: { padding: Spacing.three },
   button: {
-    backgroundColor: "#208AEF",
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: 8,
+    paddingHorizontal: Spacing.five,
+    paddingVertical: Spacing.three - 2,
+    borderRadius: Radius.pill,
   },
-  buttonText: { color: "#fff", fontWeight: "700" },
+  buttonText: { fontFamily: FontFamily.semibold },
 });

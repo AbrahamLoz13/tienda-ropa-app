@@ -18,8 +18,10 @@ import {
 import { PrendaCard } from "@/components/prenda-card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { EmptyState } from "@/components/ui-closetly";
+import { FontFamily, Spacing } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/hooks/use-theme";
 import { getPrendas } from "@/services/prendas";
 import type { Prenda } from "@/types/prenda";
 
@@ -95,22 +97,25 @@ export default function PrendasPorCategoria() {
     cargarMas();
   };
 
+  const theme = useTheme();
+
   const renderBody = () => {
     if (loading) {
       return (
         <View style={styles.center}>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={theme.text} />
         </View>
       );
     }
     if (error && prendas.length === 0) {
       return (
-        <View style={styles.center}>
-          <ThemedText>No se pudieron cargar las prendas.</ThemedText>
-          <Pressable onPress={reintentar} style={styles.button}>
-            <ThemedText style={styles.buttonText}>Reintentar</ThemedText>
-          </Pressable>
-        </View>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="No se pudieron cargar las prendas."
+          message="Revisa tu conexión e intenta de nuevo."
+          actionLabel="Reintentar"
+          onAction={reintentar}
+        />
       );
     }
     return (
@@ -119,7 +124,8 @@ export default function PrendasPorCategoria() {
         keyExtractor={(p) => String(p.id)}
         numColumns={2}
         columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, prendas.length === 0 && styles.listVacia]}
+        showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <PrendaCard
             prenda={item}
@@ -132,23 +138,30 @@ export default function PrendasPorCategoria() {
           />
         )}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.text}
+          />
         }
         onEndReached={onEndReached}
         onEndReachedThreshold={0.5}
         ListEmptyComponent={
-          <ThemedText themeColor="textSecondary" style={styles.empty}>
-            {categoriaId
-              ? "No hay prendas en esta categoría."
-              : "Todavía no hay prendas."}
-          </ThemedText>
+          <EmptyState
+            icon="shirt-outline"
+            title={
+              categoriaId
+                ? "No hay prendas en esta categoría."
+                : "Todavía no hay prendas."
+            }
+          />
         }
         ListFooterComponent={
           loadingMore ? (
-            <ActivityIndicator style={styles.footer} />
+            <ActivityIndicator style={styles.footer} color={theme.text} />
           ) : error ? (
             <Pressable onPress={cargarMas} style={styles.footer}>
-              <ThemedText type="link">
+              <ThemedText type="small" style={styles.footerLink}>
                 No se pudo cargar más. Reintentar
               </ThemedText>
             </Pressable>
@@ -164,6 +177,10 @@ export default function PrendasPorCategoria() {
         options={{
           headerShown: true,
           title: nombre ?? "Prendas",
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: "minimal",
+          headerTintColor: theme.text,
+          headerTitleStyle: { fontFamily: FontFamily.semibold },
           headerRight: () =>
             isStaff ? (
               <Pressable
@@ -177,7 +194,7 @@ export default function PrendasPorCategoria() {
                 accessibilityRole="button"
                 accessibilityLabel="Agregar prenda"
               >
-                <Ionicons name="add-circle-outline" size={28} color="#208AEF" />
+                <Ionicons name="add-circle-outline" size={28} color={theme.text} />
               </Pressable>
             ) : null,
         }}
@@ -193,21 +210,15 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    gap: Spacing.three,
   },
   list: {
-    padding: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
     paddingBottom: Spacing.five,
-    gap: Spacing.three,
+    gap: Spacing.four,
   },
+  listVacia: { flexGrow: 1 },
   row: { gap: Spacing.three },
-  empty: { textAlign: "center", marginTop: Spacing.five },
   footer: { padding: Spacing.three, alignItems: "center" },
-  button: {
-    backgroundColor: "#208AEF",
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: 8,
-  },
-  buttonText: { color: "#fff", fontWeight: "700" },
+  footerLink: { fontFamily: FontFamily.semibold, textDecorationLine: "underline" },
 });

@@ -3,17 +3,17 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    View,
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
 } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { agregarImagen, eliminarImagen } from "@/services/prendas";
 import type { Prenda } from "@/types/prenda";
@@ -77,7 +77,7 @@ export function GaleriaEditor({ prendaId, inicial }: Props) {
           <View key={f.id}>
             <Image
               source={{ uri: f.imagen }}
-              style={styles.foto}
+              style={[styles.foto, { backgroundColor: theme.backgroundElement }]}
               contentFit="cover"
             />
             <Pressable
@@ -100,12 +100,12 @@ export function GaleriaEditor({ prendaId, inicial }: Props) {
         >
           <ThemedView
             type="backgroundElement"
-            style={[styles.foto, styles.agregar]}
+            style={[styles.foto, styles.agregar, { borderColor: theme.borderStrong }]}
           >
             {subiendo ? (
-              <ActivityIndicator />
+              <ActivityIndicator color={theme.text} />
             ) : (
-              <Ionicons name="add" size={32} color={theme.textSecondary} />
+              <Ionicons name="add" size={30} color={theme.text} />
             )}
           </ThemedView>
         </Pressable>
@@ -122,8 +122,13 @@ export function GaleriaEditor({ prendaId, inicial }: Props) {
 const styles = StyleSheet.create({
   block: { gap: Spacing.two },
   fila: { gap: Spacing.two, paddingVertical: Spacing.one },
-  foto: { width: 88, height: 88, borderRadius: 10 },
-  agregar: { alignItems: "center", justifyContent: "center" },
+  foto: { width: 88, height: 88, borderRadius: Radius.md },
+  agregar: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+  },
   quitar: {
     position: "absolute",
     top: 4,
@@ -131,7 +136,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: "#d9534fe6",
+    backgroundColor: "rgba(0,0,0,0.75)",
     alignItems: "center",
     justifyContent: "center",
   },

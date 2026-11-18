@@ -1,10 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
   View,
@@ -12,8 +10,15 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CategoriaCard } from "@/components/categoria-card";
+import { PrimaryButton } from "@/components/primary-button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import {
+  EmptyState,
+  LogoBar,
+  ScreenTitle,
+  SearchBarButton,
+} from "@/components/ui-closetly";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { getCategorias } from "@/services/categorias";
@@ -58,20 +63,23 @@ export default function Catalogo() {
     if (loading) {
       return (
         <View style={styles.center}>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={theme.text} />
         </View>
       );
     }
+
     if (error && categorias.length === 0) {
       return (
-        <View style={styles.center}>
-          <ThemedText>No se pudieron cargar las categorías.</ThemedText>
-          <Pressable onPress={reintentar} style={styles.button}>
-            <ThemedText style={styles.buttonText}>Reintentar</ThemedText>
-          </Pressable>
-        </View>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="No se pudieron cargar las categorías."
+          message="Revisa tu conexión e intenta de nuevo."
+          actionLabel="Reintentar"
+          onAction={reintentar}
+        />
       );
     }
+
     return (
       <FlatList
         data={categorias}
@@ -79,6 +87,7 @@ export default function Catalogo() {
         numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <CategoriaCard
             categoria={item}
@@ -86,26 +95,25 @@ export default function Catalogo() {
           />
         )}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.text}
+          />
         }
         ListHeaderComponent={
-          <Pressable
+          <ThemedText type="small" themeColor="textSecondary">
+            Explora por categoría
+          </ThemedText>
+        }
+        ListFooterComponent={
+          <PrimaryButton
+            title="Todas las prendas"
+            icon="arrow-forward"
+            iconRight
             onPress={() => abrir("todas", "Todas las prendas")}
-            accessibilityRole="button"
-            style={({ pressed }) => pressed && styles.pressed}
-          >
-            <ThemedView type="backgroundElement" style={styles.allButton}>
-              <Ionicons name="grid-outline" size={22} color={theme.text} />
-              <ThemedText type="smallBold" style={styles.allText}>
-                Ver todas las prendas
-              </ThemedText>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={theme.textSecondary}
-              />
-            </ThemedView>
-          </Pressable>
+            style={styles.todas}
+          />
         }
         ListEmptyComponent={
           <ThemedText themeColor="textSecondary" style={styles.empty}>
@@ -119,21 +127,12 @@ export default function Catalogo() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={["top"]}>
-        <View style={styles.header}>
-          <ThemedText type="subtitle">Catálogo</ThemedText>
-        </View>
-        <Pressable
+        <LogoBar />
+        <ScreenTitle title="Catálogo" />
+        <SearchBarButton
           onPress={() => router.push("/buscar")}
-          accessibilityRole="search"
-          style={styles.searchWrap}
-        >
-          <ThemedView type="backgroundElement" style={styles.fakeSearch}>
-            <Ionicons name="search" size={18} color={theme.textSecondary} />
-            <ThemedText themeColor="textSecondary">
-              Buscar y filtrar prendas
-            </ThemedText>
-          </ThemedView>
-        </Pressable>
+          style={styles.search}
+        />
         {renderBody()}
       </SafeAreaView>
     </ThemedView>
@@ -142,43 +141,19 @@ export default function Catalogo() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  searchWrap: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  fakeSearch: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-    height: 44,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 12,
-  },
+  search: { marginHorizontal: Spacing.three, marginBottom: Spacing.two },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+  },
+  list: {
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.five,
     gap: Spacing.three,
   },
-  list: { padding: Spacing.three, gap: Spacing.three },
   row: { gap: Spacing.three },
-  pressed: { opacity: 0.7 },
-  allButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: 12,
-    marginBottom: Spacing.one,
-  },
-  allText: { flex: 1 },
+  todas: { marginTop: Spacing.two },
   empty: { textAlign: "center", marginTop: Spacing.five },
-  button: {
-    backgroundColor: "#208AEF",
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: 8,
-  },
-  buttonText: { color: "#fff", fontWeight: "700" },
 });

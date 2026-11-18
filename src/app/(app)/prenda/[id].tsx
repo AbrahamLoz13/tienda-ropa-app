@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/brand-logo";
 import { ColorDot } from "@/components/color-dot";
 import { useCatalogo } from "@/context/CatalogoContext";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,7 +26,8 @@ import {
 import { PrimaryButton } from "@/components/primary-button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { EmptyState } from "@/components/ui-closetly";
+import { FontFamily, Radius, Spacing, formatoPrecio } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useTheme } from "@/hooks/use-theme";
@@ -136,8 +138,18 @@ export default function DetallePrenda() {
     );
   };
 
+  // --- Presentación ---
+  // La galería tiene márgenes laterales; el índice se calcula con su ancho real.
+  const anchoGaleria = width - Spacing.three * 2;
+  const galeria = useRef<FlatList<string>>(null);
+
   const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setIndice(Math.round(e.nativeEvent.contentOffset.x / width));
+    setIndice(Math.round(e.nativeEvent.contentOffset.x / anchoGaleria));
+  };
+
+  const irAFoto = (i: number) => {
+    galeria.current?.scrollToOffset({ offset: i * anchoGaleria, animated: true });
+    setIndice(i);
   };
 
   const fotos = prenda
@@ -156,34 +168,43 @@ export default function DetallePrenda() {
       <Ionicons
         name={prenda.es_favorito ? "heart" : "heart-outline"}
         size={26}
-        color={prenda.es_favorito ? "#d9534f" : theme.text}
+        color={theme.text}
       />
     </Pressable>
   ) : null;
 
+  const opcionesHeader = {
+    headerShown: true,
+    headerTitle: () => <BrandLogo size={26} />,
+    headerTitleAlign: "center" as const,
+    headerShadowVisible: false,
+    headerBackButtonDisplayMode: "minimal" as const,
+    headerTintColor: theme.text,
+  };
+
   if (loading) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: "" }} />
-        <ActivityIndicator size="large" />
+        <Stack.Screen options={opcionesHeader} />
+        <ActivityIndicator size="large" color={theme.text} />
       </ThemedView>
     );
   }
 
   if (error && !prenda) {
     return (
-      <ThemedView style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: "" }} />
-        <ThemedText>No se pudo cargar la prenda.</ThemedText>
-        <View style={styles.retry}>
-          <PrimaryButton
-            title="Reintentar"
-            onPress={() => {
-              setLoading(true);
-              cargar().finally(() => setLoading(false));
-            }}
-          />
-        </View>
+      <ThemedView style={styles.flex}>
+        <Stack.Screen options={opcionesHeader} />
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="No se pudo cargar la prenda."
+          message="Revisa tu conexión e intenta de nuevo."
+          actionLabel="Reintentar"
+          onAction={() => {
+            setLoading(true);
+            cargar().finally(() => setLoading(false));
+          }}
+        />
       </ThemedView>
     );
   }
@@ -192,98 +213,192 @@ export default function DetallePrenda() {
 
   const hayStock = prenda.stock > 0;
   const cant = Math.min(cantidad, Math.max(prenda.stock, 1));
+  const colorHex = colorPorValor(prenda.color)?.hex ?? "#bdbdbd";
 
   return (
     <ThemedView style={styles.flex}>
       <Stack.Screen
-        options={{
-          headerShown: true,
-          title: prenda.nombre,
-          headerRight: () => corazon,
-        }}
+        options={{ ...opcionesHeader, headerRight: () => corazon }}
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Galería principal */}
         {fotos.length > 0 ? (
           <View>
-            <FlatList
-              data={fotos}
-              keyExtractor={(uri, i) => `${i}-${uri}`}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={onScrollEnd}
-              renderItem={({ item }) => (
-                <Image
-                  source={{ uri: item }}
-                  style={{ width, height: width }}
-                  contentFit="cover"
-                  transition={150}
-                />
-              )}
-            />
-            {fotos.length > 1 && (
-              <View style={styles.dots}>
-                {fotos.map((_, i) => (
-                  <View
-                    key={i}
-                    style={[styles.dot, i === indice && styles.dotActive]}
+            <View
+              style={[
+                styles.galeria,
+                {
+                  width: anchoGaleria,
+                  height: anchoGaleria * 1.05,
+                  backgroundColor: theme.backgroundElement,
+                },
+              ]}
+            >
+              <FlatList
+                ref={galeria}
+                data={fotos}
+                keyExtractor={(uri, i) => `${i}-${uri}`}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onMomentumScrollEnd={onScrollEnd}
+                renderItem={({ item }) => (
+                  <Image
+                    source={{ uri: item }}
+                    style={{ width: anchoGaleria, height: anchoGaleria * 1.05 }}
+                    contentFit="cover"
+                    transition={200}
                   />
-                ))}
-              </View>
+                )}
+              />
+            </View>
+            {fotos.length > 1 && (
+              <>
+                <View style={styles.dots}>
+                  {fotos.map((_, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.dot,
+                        { backgroundColor: theme.backgroundSelected },
+                        i === indice && [styles.dotActive, { backgroundColor: theme.text }],
+                      ]}
+                    />
+                  ))}
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.miniaturas}
+                >
+                  {fotos.map((uri, i) => (
+                    <Pressable
+                      key={`${i}-${uri}`}
+                      onPress={() => irAFoto(i)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ver foto ${i + 1}`}
+                      style={[
+                        styles.miniatura,
+                        {
+                          borderColor: i === indice ? theme.text : "transparent",
+                          backgroundColor: theme.backgroundElement,
+                        },
+                      ]}
+                    >
+                      <Image
+                        source={{ uri }}
+                        style={styles.miniaturaImg}
+                        contentFit="cover"
+                      />
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </>
             )}
           </View>
         ) : (
-          <View style={[styles.noPhoto, { width, height: width }]}>
-            <Ionicons
-              name="image-outline"
-              size={48}
-              color={theme.textSecondary}
-            />
+          <View
+            style={[
+              styles.galeria,
+              styles.noPhoto,
+              {
+                width: anchoGaleria,
+                height: anchoGaleria * 1.05,
+                backgroundColor: theme.backgroundElement,
+              },
+            ]}
+          >
+            <Ionicons name="image-outline" size={48} color={theme.textSecondary} />
             <ThemedText themeColor="textSecondary">Sin fotos</ThemedText>
           </View>
         )}
 
         <View style={styles.info}>
-          <ThemedText type="subtitle">{prenda.nombre}</ThemedText>
-          <ThemedText type="smallBold">${prenda.precio}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {prenda.categoria_nombre}
-            {prenda.marca ? ` · ${prenda.marca}` : ""}
-          </ThemedText>
+          {/* Nombre, categoría | marca y precio */}
+          <View style={styles.bloqueTitulo}>
+            <ThemedText type="subtitle">{prenda.nombre}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {prenda.categoria_nombre}
+              {prenda.marca ? `  |  ${prenda.marca}` : ""}
+            </ThemedText>
+            <ThemedText style={styles.precio}>{formatoPrecio(prenda.precio)}</ThemedText>
+          </View>
 
-          <View style={styles.chips}>
-            <ThemedView type="backgroundElement" style={styles.chip}>
-              <ThemedText type="small">Talla {prenda.talla}</ThemedText>
-            </ThemedView>
-            <ThemedView type="backgroundElement" style={styles.chipColor}>
-              <ColorDot
-                hex={colorPorValor(prenda.color)?.hex ?? "#bdbdbd"}
-                multicolor={prenda.color === "multicolor"}
-                size={14}
-              />
-              <ThemedText type="small">{prenda.color_nombre}</ThemedText>
-            </ThemedView>
-            <ThemedView type="backgroundElement" style={styles.chip}>
-              <ThemedText type="small">
-                {hayStock ? `${prenda.stock} disponibles` : "Agotado"}
+          {/* Disponibilidad */}
+          <View
+            style={[
+              styles.stock,
+              { backgroundColor: hayStock ? theme.backgroundElement : theme.dangerSoft },
+            ]}
+          >
+            <View
+              style={[
+                styles.stockDot,
+                { backgroundColor: hayStock ? theme.text : theme.danger },
+              ]}
+            />
+            <ThemedText
+              type="caption"
+              style={[styles.stockTxt, { color: hayStock ? theme.text : theme.danger }]}
+            >
+              {hayStock ? `${prenda.stock} disponibles` : "Agotado"}
+            </ThemedText>
+          </View>
+
+          {/* Talla real de la prenda */}
+          <View style={styles.opcion}>
+            <ThemedText type="smallBold">Talla</ThemedText>
+            <View style={styles.fila}>
+              <View
+                style={[styles.tallaChip, { backgroundColor: theme.primary }]}
+                accessibilityLabel={`Talla ${prenda.talla}`}
+                accessibilityState={{ selected: true }}
+              >
+                <ThemedText style={[styles.tallaTxt, { color: theme.onPrimary }]}>
+                  {prenda.talla}
+                </ThemedText>
+              </View>
+            </View>
+          </View>
+
+          {/* Color real de la prenda */}
+          <View style={styles.opcion}>
+            <ThemedText type="smallBold">Color</ThemedText>
+            <View style={styles.fila}>
+              <View
+                style={[styles.colorAro, { borderColor: theme.text }]}
+                accessibilityLabel={`Color ${prenda.color_nombre}`}
+                accessibilityState={{ selected: true }}
+              >
+                <ColorDot
+                  hex={colorHex}
+                  multicolor={prenda.color === "multicolor"}
+                  size={28}
+                />
+              </View>
+              <ThemedText type="small" themeColor="muted">
+                {prenda.color_nombre}
               </ThemedText>
-            </ThemedView>
+            </View>
           </View>
 
           {prenda.descripcion ? (
             <View style={styles.desc}>
               <ThemedText type="smallBold">Descripción</ThemedText>
-              <ThemedText themeColor="textSecondary">
+              <ThemedText type="small" themeColor="muted" style={styles.descTxt}>
                 {prenda.descripcion}
               </ThemedText>
             </View>
           ) : null}
 
-          <View style={styles.compra}>
+          <View style={[styles.compra, { borderTopColor: theme.border }]}>
             {hayStock && (
               <View style={styles.stepperFila}>
                 <ThemedText type="smallBold">Cantidad</ThemedText>
-                <View style={styles.stepper}>
+                <View style={[styles.stepper, { backgroundColor: theme.backgroundElement }]}>
                   <Pressable
                     onPress={() => setCantidad(Math.max(1, cant - 1))}
                     disabled={cant <= 1 || agregando}
@@ -291,7 +406,7 @@ export default function DetallePrenda() {
                     accessibilityLabel="Menos"
                     style={[styles.boton, cant <= 1 && styles.botonOff]}
                   >
-                    <Ionicons name="remove" size={20} color={theme.text} />
+                    <Ionicons name="remove" size={18} color={theme.text} />
                   </Pressable>
                   <ThemedText type="smallBold" style={styles.cantidad}>
                     {cant}
@@ -308,37 +423,45 @@ export default function DetallePrenda() {
                       cant >= prenda.stock && styles.botonOff,
                     ]}
                   >
-                    <Ionicons name="add" size={20} color={theme.text} />
+                    <Ionicons name="add" size={18} color={theme.text} />
                   </Pressable>
                 </View>
               </View>
             )}
             <PrimaryButton
-              title={hayStock ? "Añadir al carrito" : "Agotado"}
+              title={hayStock ? "Agregar al carrito" : "Agotado"}
+              icon={hayStock ? "cart-outline" : undefined}
               onPress={agregar}
               loading={agregando}
               disabled={!hayStock}
             />
+            <PrimaryButton
+              title={prenda.es_favorito ? "Quitar de favoritos" : "Agregar a favoritos"}
+              icon={prenda.es_favorito ? "heart" : "heart-outline"}
+              variant="outline"
+              onPress={onFavorito}
+            />
           </View>
 
           {isStaff && (
-            <View style={styles.admin}>
-              <ThemedText type="smallBold">Administración</ThemedText>
-              <PrimaryButton title="Editar prenda" onPress={editar} />
-              <Pressable
+            <View style={[styles.admin, { borderColor: theme.border }]}>
+              <View style={styles.adminTitulo}>
+                <Ionicons name="shield-checkmark-outline" size={18} color={theme.text} />
+                <ThemedText type="smallBold">Administración</ThemedText>
+              </View>
+              <PrimaryButton
+                title="Editar prenda"
+                icon="create-outline"
+                variant="secondary"
+                onPress={editar}
+              />
+              <PrimaryButton
+                title="Eliminar prenda"
+                icon="trash-outline"
+                variant="danger"
                 onPress={confirmarEliminar}
-                disabled={borrando}
-                accessibilityRole="button"
-                style={[styles.delete, borrando && styles.deleteDisabled]}
-              >
-                {borrando ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <ThemedText style={styles.deleteText}>
-                    Eliminar prenda
-                  </ThemedText>
-                )}
-              </Pressable>
+                loading={borrando}
+              />
             </View>
           )}
         </View>
@@ -353,64 +476,107 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    gap: Spacing.three,
   },
-  retry: { width: 180 },
-  content: { paddingBottom: Spacing.five },
+  content: { paddingTop: Spacing.two, paddingBottom: Spacing.six },
+  galeria: {
+    alignSelf: "center",
+    borderRadius: Radius.xl,
+    overflow: "hidden",
+  },
+  noPhoto: { alignItems: "center", justifyContent: "center", gap: Spacing.two },
   dots: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 6,
-    position: "absolute",
-    bottom: Spacing.two,
-    left: 0,
-    right: 0,
+    marginTop: Spacing.three,
   },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#ffffff80" },
-  dotActive: { backgroundColor: "#208AEF" },
-  noPhoto: { alignItems: "center", justifyContent: "center", gap: Spacing.two },
-  info: { padding: Spacing.three, gap: Spacing.two },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  chip: {
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  dotActive: { width: 18 },
+  miniaturas: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
-    borderRadius: 16,
+    paddingTop: Spacing.three,
+    gap: Spacing.two,
   },
-  chipColor: {
+  miniatura: {
+    width: 62,
+    height: 62,
+    borderRadius: Radius.md,
+    borderWidth: 2,
+    padding: 2,
+  },
+  miniaturaImg: { flex: 1, borderRadius: Radius.sm },
+  info: { paddingHorizontal: Spacing.three, paddingTop: Spacing.four, gap: Spacing.four },
+  bloqueTitulo: { gap: 2 },
+  precio: {
+    fontFamily: FontFamily.bold,
+    fontSize: 26,
+    lineHeight: 34,
+    marginTop: Spacing.one,
+  },
+  stock: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.two,
+    alignSelf: "flex-start",
+    gap: 6,
+    borderRadius: Radius.pill,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one,
-    borderRadius: 16,
+    marginTop: -Spacing.two,
   },
-  desc: { gap: Spacing.one, marginTop: Spacing.two },
-  compra: { gap: Spacing.three, marginTop: Spacing.three },
+  stockDot: { width: 7, height: 7, borderRadius: 4 },
+  stockTxt: { fontFamily: FontFamily.medium },
+  opcion: { gap: Spacing.two },
+  fila: { flexDirection: "row", alignItems: "center", gap: Spacing.three },
+  tallaChip: {
+    minWidth: 56,
+    height: 36,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: Spacing.three,
+  },
+  tallaTxt: { fontFamily: FontFamily.semibold, fontSize: 14, lineHeight: 20 },
+  colorAro: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  desc: { gap: Spacing.one },
+  descTxt: { lineHeight: 22 },
+  compra: {
+    gap: Spacing.three,
+    paddingTop: Spacing.four,
+    borderTopWidth: 1,
+  },
   stepperFila: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  stepper: { flexDirection: "row", alignItems: "center", gap: Spacing.three },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    borderRadius: Radius.pill,
+    padding: 4,
+  },
   boton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#8884",
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },
-  botonOff: { opacity: 0.35 },
+  botonOff: { opacity: 0.3 },
   cantidad: { minWidth: 24, textAlign: "center" },
-  admin: { gap: Spacing.two, marginTop: Spacing.four },
-  delete: {
-    backgroundColor: "#d9534f",
-    height: 48,
-    borderRadius: 8,
-    justifyContent: "center",
-    alignItems: "center",
+  admin: {
+    gap: Spacing.three,
+    padding: Spacing.three,
+    borderWidth: 1,
+    borderRadius: Radius.lg,
   },
-  deleteDisabled: { opacity: 0.6 },
-  deleteText: { color: "#fff", fontWeight: "700" },
+  adminTitulo: { flexDirection: "row", alignItems: "center", gap: Spacing.two },
 });

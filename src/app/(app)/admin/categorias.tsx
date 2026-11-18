@@ -4,29 +4,29 @@ import * as ImagePicker from "expo-image-picker";
 import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Modal,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
 } from "react-native";
 
 import { PrimaryButton } from "@/components/primary-button";
 import { TextField } from "@/components/text-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { FontFamily, Radius, Spacing } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/use-theme";
 import {
-    actualizarCategoria,
-    crearCategoria,
-    eliminarCategoria,
-    getCategorias,
-    type CategoriaError,
+  actualizarCategoria,
+  crearCategoria,
+  eliminarCategoria,
+  getCategorias,
+  type CategoriaError,
 } from "@/services/categorias";
 import type { Categoria } from "@/types/categoria";
 
@@ -91,6 +91,8 @@ export default function PanelCategorias() {
   const elegirImagen = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
       quality: 0.6,
     });
     if (!res.canceled) setImagenUri(res.assets[0].uri);
@@ -157,7 +159,16 @@ export default function PanelCategorias() {
   if (!isStaff) {
     return (
       <ThemedView style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: "Categorías" }} />
+        <Stack.Screen
+          options={{
+            headerShown: true,
+            title: "Categorías",
+            headerShadowVisible: false,
+            headerBackButtonDisplayMode: "minimal",
+            headerTintColor: theme.text,
+            headerTitleStyle: { fontFamily: FontFamily.semibold },
+          }}
+        />
         <ThemedText>Solo los administradores pueden ver esto.</ThemedText>
       </ThemedView>
     );
@@ -171,13 +182,17 @@ export default function PanelCategorias() {
         options={{
           headerShown: true,
           title: "Administrar categorías",
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: "minimal",
+          headerTintColor: theme.text,
+          headerTitleStyle: { fontFamily: FontFamily.semibold },
           headerRight: () => (
             <Pressable
               onPress={abrirNueva}
               hitSlop={10}
               accessibilityLabel="Nueva categoría"
             >
-              <Ionicons name="add-circle-outline" size={28} color="#208AEF" />
+              <Ionicons name="add-circle-outline" size={28} color={theme.text} />
             </Pressable>
           ),
         }}
@@ -185,7 +200,7 @@ export default function PanelCategorias() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={theme.text} />
         </View>
       ) : error && categorias.length === 0 ? (
         <View style={styles.center}>
@@ -210,15 +225,27 @@ export default function PanelCategorias() {
               onPress={() => abrirEditar(item)}
               accessibilityRole="button"
             >
-              <ThemedView type="backgroundElement" style={styles.fila}>
+              <ThemedView
+                type="backgroundElement"
+                style={[
+                  styles.fila,
+                  { backgroundColor: theme.card, borderColor: theme.border },
+                ]}
+              >
                 {item.imagen ? (
                   <Image
                     source={{ uri: item.imagen }}
-                    style={styles.miniatura}
+                    style={[styles.miniatura, { backgroundColor: theme.backgroundElement }]}
                     contentFit="cover"
                   />
                 ) : (
-                  <View style={[styles.miniatura, styles.sinFoto]}>
+                  <View
+                    style={[
+                      styles.miniatura,
+                      styles.sinFoto,
+                      { backgroundColor: theme.backgroundElement },
+                    ]}
+                  >
                     <Ionicons
                       name="image-outline"
                       size={20}
@@ -238,11 +265,9 @@ export default function PanelCategorias() {
                     </ThemedText>
                   ) : null}
                 </View>
-                <Ionicons
-                  name="create-outline"
-                  size={20}
-                  color={theme.textSecondary}
-                />
+                <View style={[styles.editar, { backgroundColor: theme.backgroundElement }]}>
+                  <Ionicons name="create-outline" size={18} color={theme.text} />
+                </View>
               </ThemedView>
             </Pressable>
           )}
@@ -263,6 +288,7 @@ export default function PanelCategorias() {
         <View style={styles.backdrop}>
           <Pressable style={styles.flex} onPress={() => setModal(false)} />
           <View style={[styles.sheet, { backgroundColor: theme.background }]}>
+            <View style={[styles.asa, { backgroundColor: theme.borderStrong }]} />
             <ScrollView
               contentContainerStyle={styles.sheetContent}
               keyboardShouldPersistTaps="handled"
@@ -278,7 +304,13 @@ export default function PanelCategorias() {
                   accessibilityRole="button"
                   accessibilityLabel="Elegir foto"
                 >
-                  <ThemedView type="backgroundElement" style={styles.photo}>
+                  <ThemedView
+                    type="backgroundElement"
+                    style={[
+                      styles.photo,
+                      !preview && { borderWidth: 1.5, borderStyle: "dashed", borderColor: theme.borderStrong },
+                    ]}
+                  >
                     {preview ? (
                       <Image
                         source={{ uri: preview }}
@@ -305,7 +337,7 @@ export default function PanelCategorias() {
                   </ThemedText>
                 ) : null}
                 {errors.imagen ? (
-                  <ThemedText type="small" style={styles.error}>
+                  <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
                     {errors.imagen}
                   </ThemedText>
                 ) : null}
@@ -326,7 +358,7 @@ export default function PanelCategorias() {
                 error={errors.descripcion}
               />
               {errors.non_field_errors ? (
-                <ThemedText style={styles.error}>
+                <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
                   {errors.non_field_errors}
                 </ThemedText>
               ) : null}
@@ -340,10 +372,11 @@ export default function PanelCategorias() {
                 <Pressable
                   onPress={confirmarEliminar}
                   disabled={saving}
-                  style={styles.delete}
+                  style={[styles.delete, { backgroundColor: theme.dangerSoft }]}
                   accessibilityRole="button"
                 >
-                  <ThemedText style={styles.deleteText}>
+                  <Ionicons name="trash-outline" size={18} color={theme.danger} />
+                  <ThemedText style={[styles.deleteText, { color: theme.danger }]}>
                     Eliminar categoría
                   </ThemedText>
                 </Pressable>
@@ -370,18 +403,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.three,
-    padding: Spacing.two,
-    borderRadius: 12,
+    padding: Spacing.two + 2,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
   },
-  miniatura: { width: 56, height: 56, borderRadius: 8 },
+  miniatura: { width: 64, height: 64, borderRadius: Radius.md },
+  editar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   sinFoto: { alignItems: "center", justifyContent: "center" },
   datos: { flex: 1, gap: 2 },
   empty: { textAlign: "center", marginTop: Spacing.five },
-  backdrop: { flex: 1, backgroundColor: "#00000088" },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: {
     maxHeight: "90%",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: Radius.xl + 4,
+    borderTopRightRadius: Radius.xl + 4,
+    paddingTop: Spacing.two,
+  },
+  asa: {
+    alignSelf: "center",
+    width: 40,
+    height: 5,
+    borderRadius: 3,
   },
   sheetContent: {
     padding: Spacing.three,
@@ -392,7 +440,7 @@ const styles = StyleSheet.create({
   photo: {
     width: "100%",
     aspectRatio: 1,
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     overflow: "hidden",
   },
   photoEmpty: {
@@ -401,13 +449,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Spacing.two,
   },
-  error: { color: "#d9534f" },
+  error: {},
   delete: {
-    height: 48,
-    borderRadius: 8,
+    height: 52,
+    borderRadius: Radius.pill,
+    flexDirection: "row",
+    gap: Spacing.two,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#d9534f",
   },
-  deleteText: { color: "#fff", fontWeight: "700" },
+  deleteText: { fontFamily: FontFamily.semibold, fontSize: 15, lineHeight: 20 },
 });
