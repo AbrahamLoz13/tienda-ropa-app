@@ -28,6 +28,7 @@ import {
   quitarDelCarrito,
   vaciarCarrito,
 } from "@/services/carrito";
+import { textoTalla } from "@/services/tallas";
 import type { Carrito } from "@/types/carrito";
 
 export default function CarritoScreen() {
@@ -125,6 +126,17 @@ export default function CarritoScreen() {
               Alert.alert(
                 "¡Compra realizada!",
                 `Tu pedido #${pedido.id} por $${pedido.total} quedó confirmado.`,
+                [
+                  { text: "Seguir comprando", style: "cancel" },
+                  {
+                    text: "Ver pedido",
+                    onPress: () =>
+                      router.push({
+                        pathname: "/pedidos/[id]",
+                        params: { id: String(pedido.id) },
+                      }),
+                  },
+                ],
               );
             } catch (e) {
               Alert.alert(
@@ -144,7 +156,7 @@ export default function CarritoScreen() {
   const items = carrito?.items ?? [];
 
   // Solo lectura: nombre y muestra del color para mostrar en cada prenda.
-  const { colorPorValor } = useCatalogo();
+  const { colorPorValor, colores } = useCatalogo();
   const piezasTxt = `${carrito?.cantidad_total ?? 0} ${carrito?.cantidad_total === 1 ? "pieza" : "piezas"}`;
 
   return (
@@ -207,7 +219,10 @@ export default function CarritoScreen() {
               }
               renderItem={({ item }) => {
                 const bloqueado = ocupado === item.id || comprando;
-                const color = colorPorValor(item.color);
+                // El carrito manda el nombre del color ("Blanco"); se busca por valor o por nombre.
+                const color =
+                  colorPorValor(item.color) ??
+                  colores.find((c) => c.nombre.toLowerCase() === item.color.toLowerCase());
                 return (
                   <View
                     style={[
@@ -255,8 +270,15 @@ export default function CarritoScreen() {
 
                       <View style={styles.variante}>
                         <View style={[styles.tag, { backgroundColor: theme.backgroundElement }]}>
-                          <ThemedText type="caption">Talla {item.talla}</ThemedText>
+                          <ThemedText type="caption">
+                            {textoTalla(item.talla_nombre ?? item.talla)}
+                          </ThemedText>
                         </View>
+                        {item.publico === "infantil" ? (
+                          <View style={[styles.tag, { backgroundColor: theme.backgroundElement }]}>
+                            <ThemedText type="caption">Infantil</ThemedText>
+                          </View>
+                        ) : null}
                         <View style={[styles.tag, { backgroundColor: theme.backgroundElement }]}>
                           <ColorDot
                             hex={color?.hex ?? "#bdbdbd"}

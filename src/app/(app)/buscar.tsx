@@ -62,6 +62,7 @@ export default function Buscar() {
         setError(false);
         const data = await getPrendas(p, pageSize, {
           search: busqueda,
+          publico: filtros.publico,
           talla: filtros.tallas.join(","),
           color: filtros.colores.join(","),
           precio_min: filtros.precioMin,
@@ -110,6 +111,7 @@ export default function Buscar() {
   };
 
   const activos =
+    (filtros.publico ? 1 : 0) +
     filtros.tallas.length +
     filtros.colores.length +
     (filtros.precioMin ? 1 : 0) +

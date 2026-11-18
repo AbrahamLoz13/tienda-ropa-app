@@ -4,6 +4,8 @@ export type CarritoItem = {
   prenda_nombre: string;
   precio: string;
   talla: string;
+  talla_nombre: string;
+  publico: "adulto" | "infantil";
   color: string;
   stock: number;
   imagen: string | null;

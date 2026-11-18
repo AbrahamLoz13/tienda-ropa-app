@@ -30,6 +30,8 @@ export function GaleriaEditor({ prendaId, inicial }: Props) {
   const agregar = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [4, 5],
       quality: 0.6,
     });
     if (res.canceled) return;

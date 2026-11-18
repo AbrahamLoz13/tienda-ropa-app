@@ -3,8 +3,6 @@ import { useRouter } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { TecladoSeguro } from "@/components/teclado-seguro";
 import { AuthPalette } from "@/constants/auth-palette";
 import { Colors, FontFamily, Radius, Spacing } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
@@ -68,10 +67,7 @@ export default function LoginScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: fondo }]}>
       <SafeAreaView style={styles.flex}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <TecladoSeguro>
           <ScrollView
             contentContainerStyle={styles.scroll}
             keyboardShouldPersistTaps="handled"
@@ -205,7 +201,7 @@ export default function LoginScreen() {
               </Pressable>
             </View>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </TecladoSeguro>
       </SafeAreaView>
     </View>
   );

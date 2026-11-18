@@ -15,6 +15,7 @@ import {
 } from "react-native";
 
 import { PrimaryButton } from "@/components/primary-button";
+import { TecladoSeguro } from "@/components/teclado-seguro";
 import { TextField } from "@/components/text-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -28,7 +29,9 @@ import {
   getCategorias,
   type CategoriaError,
 } from "@/services/categorias";
+import { TIPOS_TALLA } from "@/services/tallas";
 import type { Categoria } from "@/types/categoria";
+import type { TipoTalla } from "@/types/talla";
 
 export default function PanelCategorias() {
   const theme = useTheme();
@@ -42,6 +45,7 @@ export default function PanelCategorias() {
   const [editando, setEditando] = useState<Categoria | null>(null);
   const [nombre, setNombre] = useState("");
   const [descripcion, setDescripcion] = useState("");
+  const [tipoTalla, setTipoTalla] = useState<TipoTalla>("ropa");
   const [imagenUri, setImagenUri] = useState<string | null>(null);
   const [imagenActual, setImagenActual] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -72,6 +76,7 @@ export default function PanelCategorias() {
     setEditando(null);
     setNombre("");
     setDescripcion("");
+    setTipoTalla("ropa");
     setImagenUri(null);
     setImagenActual(null);
     setErrors({});
@@ -80,8 +85,9 @@ export default function PanelCategorias() {
 
   const abrirEditar = (c: Categoria) => {
     setEditando(c);
-    setNombre(c.nombre);
+    setNombre(c.nombre); 
     setDescripcion(c.descripcion ?? "");
+    setTipoTalla(c.tipo_talla ?? "ropa");
     setImagenUri(null);
     setImagenActual(c.imagen ?? null);
     setErrors({});
@@ -109,6 +115,7 @@ export default function PanelCategorias() {
       const datos = {
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
+        tipo_talla: tipoTalla,
         imagenUri,
       };
       if (editando) await actualizarCategoria(editando.id, datos);
@@ -255,6 +262,9 @@ export default function PanelCategorias() {
                 )}
                 <View style={styles.datos}>
                   <ThemedText type="smallBold">{item.nombre}</ThemedText>
+                  <ThemedText type="caption" themeColor="textSecondary">
+                    Tallas: {TIPOS_TALLA.find((t) => t.valor === item.tipo_talla)?.nombre ?? "Ropa"}
+                  </ThemedText>
                   {item.descripcion ? (
                     <ThemedText
                       type="small"
@@ -285,105 +295,152 @@ export default function PanelCategorias() {
         transparent
         onRequestClose={() => setModal(false)}
       >
-        <View style={styles.backdrop}>
-          <Pressable style={styles.flex} onPress={() => setModal(false)} />
-          <View style={[styles.sheet, { backgroundColor: theme.background }]}>
-            <View style={[styles.asa, { backgroundColor: theme.borderStrong }]} />
-            <ScrollView
-              contentContainerStyle={styles.sheetContent}
-              keyboardShouldPersistTaps="handled"
-            >
-              <ThemedText type="subtitle">
-                {editando ? "Editar categoría" : "Nueva categoría"}
-              </ThemedText>
-
-              <View style={styles.block}>
-                <ThemedText type="smallBold">Foto de la categoría</ThemedText>
-                <Pressable
-                  onPress={elegirImagen}
-                  accessibilityRole="button"
-                  accessibilityLabel="Elegir foto"
-                >
-                  <ThemedView
-                    type="backgroundElement"
-                    style={[
-                      styles.photo,
-                      !preview && { borderWidth: 1.5, borderStyle: "dashed", borderColor: theme.borderStrong },
-                    ]}
-                  >
-                    {preview ? (
-                      <Image
-                        source={{ uri: preview }}
-                        style={StyleSheet.absoluteFill}
-                        contentFit="cover"
-                      />
-                    ) : (
-                      <View style={styles.photoEmpty}>
-                        <Ionicons
-                          name="camera-outline"
-                          size={32}
-                          color={theme.textSecondary}
-                        />
-                        <ThemedText type="small" themeColor="textSecondary">
-                          Elegir de la galería
-                        </ThemedText>
-                      </View>
-                    )}
-                  </ThemedView>
-                </Pressable>
-                {preview ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Toca la foto para cambiarla.
-                  </ThemedText>
-                ) : null}
-                {errors.imagen ? (
-                  <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
-                    {errors.imagen}
-                  </ThemedText>
-                ) : null}
-              </View>
-
-              <TextField
-                label="Nombre"
-                value={nombre}
-                onChangeText={setNombre}
-                editable={!saving}
-                error={errors.nombre}
-              />
-              <TextField
-                label="Descripción (opcional)"
-                value={descripcion}
-                onChangeText={setDescripcion}
-                editable={!saving}
-                error={errors.descripcion}
-              />
-              {errors.non_field_errors ? (
-                <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
-                  {errors.non_field_errors}
+        <TecladoSeguro offset={0}>
+          <View style={styles.backdrop}>
+            <Pressable style={styles.flex} onPress={() => setModal(false)} />
+            <View style={[styles.sheet, { backgroundColor: theme.background }]}>
+              <View style={[styles.asa, { backgroundColor: theme.borderStrong }]} />
+              <ScrollView
+                contentContainerStyle={styles.sheetContent}
+                keyboardShouldPersistTaps="handled"
+              >
+                <ThemedText type="subtitle">
+                  {editando ? "Editar categoría" : "Nueva categoría"}
                 </ThemedText>
-              ) : null}
 
-              <PrimaryButton
-                title={editando ? "Guardar cambios" : "Crear categoría"}
-                onPress={guardar}
-                loading={saving}
-              />
-              {editando && (
-                <Pressable
-                  onPress={confirmarEliminar}
-                  disabled={saving}
-                  style={[styles.delete, { backgroundColor: theme.dangerSoft }]}
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="trash-outline" size={18} color={theme.danger} />
-                  <ThemedText style={[styles.deleteText, { color: theme.danger }]}>
-                    Eliminar categoría
+                <View style={styles.block}>
+                  <ThemedText type="smallBold">Foto de la categoría</ThemedText>
+                  <Pressable
+                    onPress={elegirImagen}
+                    accessibilityRole="button"
+                    accessibilityLabel="Elegir foto"
+                  >
+                    <ThemedView
+                      type="backgroundElement"
+                      style={[
+                        styles.photo,
+                        !preview && { borderWidth: 1.5, borderStyle: "dashed", borderColor: theme.borderStrong },
+                      ]}
+                    >
+                      {preview ? (
+                        <Image
+                          source={{ uri: preview }}
+                          style={StyleSheet.absoluteFill}
+                          contentFit="cover"
+                        />
+                      ) : (
+                        <View style={styles.photoEmpty}>
+                          <Ionicons
+                            name="camera-outline"
+                            size={32}
+                            color={theme.textSecondary}
+                          />
+                          <ThemedText type="small" themeColor="textSecondary">
+                            Elegir de la galería
+                          </ThemedText>
+                        </View>
+                      )}
+                    </ThemedView>
+                  </Pressable>
+                  {preview ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Toca la foto para cambiarla.
+                    </ThemedText>
+                  ) : null}
+                  {errors.imagen ? (
+                    <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                      {errors.imagen}
+                    </ThemedText>
+                  ) : null}
+                </View>
+
+                <TextField
+                  label="Nombre"
+                  value={nombre}
+                  onChangeText={setNombre}
+                  editable={!saving}
+                  error={errors.nombre}
+                />
+                <TextField
+                  label="Descripción (opcional)"
+                  value={descripcion}
+                  onChangeText={setDescripcion}
+                  editable={!saving}
+                  error={errors.descripcion}
+                />
+
+                <View style={styles.block}>
+                  <ThemedText type="smallBold">Tipo de talla</ThemedText>
+                  {TIPOS_TALLA.map((t) => {
+                    const activo = tipoTalla === t.valor;
+                    return (
+                      <Pressable
+                        key={t.valor}
+                        onPress={() => setTipoTalla(t.valor)}
+                        disabled={saving}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: activo }}
+                        style={[
+                          styles.opcion,
+                          {
+                            borderColor: activo ? theme.text : theme.border,
+                            backgroundColor: activo ? theme.backgroundElement : "transparent",
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name={activo ? "radio-button-on" : "radio-button-off"}
+                          size={20}
+                          color={theme.text}
+                        />
+                        <View style={styles.datos}>
+                          <ThemedText type="smallBold">{t.nombre}</ThemedText>
+                          <ThemedText type="caption" themeColor="textSecondary">
+                            {t.ayuda}
+                          </ThemedText>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                  {editando && editando.tipo_talla !== tipoTalla ? (
+                    <ThemedText type="small" style={{ color: theme.danger }}>
+                      Las prendas que ya tiene esta categoría conservan su talla; si ya no aplica, tendrás que editarlas.
+                    </ThemedText>
+                  ) : null}
+                  {errors.tipo_talla ? (
+                    <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                      {errors.tipo_talla}
+                    </ThemedText>
+                  ) : null}
+                </View>
+                {errors.non_field_errors ? (
+                  <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                    {errors.non_field_errors}
                   </ThemedText>
-                </Pressable>
-              )}
-            </ScrollView>
+                ) : null}
+
+                <PrimaryButton
+                  title={editando ? "Guardar cambios" : "Crear categoría"}
+                  onPress={guardar}
+                  loading={saving}
+                />
+                {editando && (
+                  <Pressable
+                    onPress={confirmarEliminar}
+                    disabled={saving}
+                    style={[styles.delete, { backgroundColor: theme.dangerSoft }]}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="trash-outline" size={18} color={theme.danger} />
+                    <ThemedText style={[styles.deleteText, { color: theme.danger }]}>
+                      Eliminar categoría
+                    </ThemedText>
+                  </Pressable>
+                )}
+              </ScrollView>
+            </View>
           </View>
-        </View>
+        </TecladoSeguro>
       </Modal>
     </ThemedView>
   );
@@ -437,6 +494,14 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   block: { gap: Spacing.two },
+  opcion: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+  },
   photo: {
     width: "100%",
     aspectRatio: 1,

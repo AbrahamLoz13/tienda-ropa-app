@@ -16,6 +16,7 @@ import {
 
 import { ColorChip } from "@/components/color-chip";
 import { PrimaryButton } from "@/components/primary-button";
+import { TecladoSeguro } from "@/components/teclado-seguro";
 import { TextField } from "@/components/text-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -32,9 +33,9 @@ import {
   type ApiValidationError,
   type PrendaInput,
 } from "@/services/prendas";
+import { PUBLICOS } from "@/services/tallas";
 import type { Categoria } from "@/types/categoria";
-
-const TALLAS = ["XS", "S", "M", "L", "XL", "XXL"];
+import type { Publico } from "@/types/talla";
 
 function Chip({
   label,
@@ -75,7 +76,7 @@ export default function PrendaForm() {
   const router = useRouter();
   const theme = useTheme();
   const { isStaff } = useAuth();
-  const { colores } = useCatalogo();
+  const { colores, tallasPara } = useCatalogo();
   const { id, categoria: categoriaParam } = useLocalSearchParams<{
     id?: string;
     categoria?: string;
@@ -90,7 +91,8 @@ export default function PrendaForm() {
   const [color, setColor] = useState("");
   const [stock, setStock] = useState("0");
   const [descripcion, setDescripcion] = useState("");
-  const [talla, setTalla] = useState("M");
+  const [talla, setTalla] = useState("");
+  const [publico, setPublico] = useState<Publico>("adulto");
   const [categoria, setCategoria] = useState<number | null>(null);
   const [imagenUri, setImagenUri] = useState<string | null>(null);
   const [imagenActual, setImagenActual] = useState<string | null>(null);
@@ -115,6 +117,7 @@ export default function PrendaForm() {
         setStock(String(p.stock));
         setDescripcion(p.descripcion ?? "");
         setTalla(p.talla);
+        setPublico(p.publico ?? "adulto");
         setCategoria(p.categoria);
         setImagenActual(p.imagen);
         setGaleria(p.imagenes ?? []);
@@ -142,6 +145,23 @@ export default function PrendaForm() {
     if (!res.canceled) setImagenUri(res.assets[0].uri);
   };
 
+  // Tallas que aplican según la categoría elegida y el público.
+  const tipoTalla = categorias.find((c) => c.id === categoria)?.tipo_talla;
+  const esUnitalla = tipoTalla === "unitalla";
+  const opcionesTalla = tallasPara(tipoTalla, publico);
+  const tallaValida = esUnitalla || opcionesTalla.some((o) => o.valor === talla);
+
+  // Si al cambiar categoría o público la talla ya no aplica, se borra.
+  const cambiarCategoria = (nueva: number) => {
+    setCategoria(nueva);
+    const tipo = categorias.find((c) => c.id === nueva)?.tipo_talla;
+    if (!tallasPara(tipo, publico).some((o) => o.valor === talla)) setTalla("");
+  };
+  const cambiarPublico = (nuevo: Publico) => {
+    setPublico(nuevo);
+    if (!tallasPara(tipoTalla, nuevo).some((o) => o.valor === talla)) setTalla("");
+  };
+
   const validar = () => {
     const e: Record<string, string> = {};
     const p = Number(precio.replace(",", "."));
@@ -150,7 +170,10 @@ export default function PrendaForm() {
       e.precio = "Ingresa un precio mayor a 0.";
     if (!color) e.color = "Elige un color.";
     if (!/^\d+$/.test(stock.trim())) e.stock = "Ingresa un número entero.";
+    else if (Number(stock.trim()) > 10000)
+      e.stock = "El stock no puede ser mayor a 10,000 piezas.";
     if (categoria === null) e.categoria = "Elige una categoría.";
+    else if (!tallaValida) e.talla = "Elige una talla.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -163,7 +186,8 @@ export default function PrendaForm() {
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
         precio: precio.trim().replace(",", "."),
-        talla,
+        talla: esUnitalla ? "U" : talla,
+        publico,
         color,
         marca: marca.trim(),
         stock: stock.trim(),
@@ -229,187 +253,235 @@ export default function PrendaForm() {
   return (
     <ThemedView style={styles.flex}>
       <Stack.Screen options={opcionesHeader} />
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-      >
-        {errors.non_field_errors ? (
-          <ThemedText style={[styles.error, { color: theme.danger }]}>
-            {errors.non_field_errors}
-          </ThemedText>
-        ) : null}
+      <TecladoSeguro>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+        >
+          {errors.non_field_errors ? (
+            <ThemedText style={[styles.error, { color: theme.danger }]}>
+              {errors.non_field_errors}
+            </ThemedText>
+          ) : null}
 
-        <View style={styles.block}>
-          <ThemedText type="smallBold">Foto principal</ThemedText>
-          <Pressable
-            onPress={elegirImagen}
-            accessibilityRole="button"
-            accessibilityLabel="Elegir foto"
-          >
-            <ThemedView
-              type="backgroundElement"
-              style={[
-                styles.photo,
-                !preview && { borderWidth: 1.5, borderStyle: "dashed", borderColor: theme.borderStrong },
-              ]}
+          <View style={styles.block}>
+            <ThemedText type="smallBold">Foto principal</ThemedText>
+            <Pressable
+              onPress={elegirImagen}
+              accessibilityRole="button"
+              accessibilityLabel="Elegir foto"
             >
-              {preview ? (
-                <Image
-                  source={{ uri: preview }}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="cover"
-                />
-              ) : (
-                <View style={styles.photoEmpty}>
-                  <Ionicons
-                    name="camera-outline"
-                    size={36}
-                    color={theme.textSecondary}
+              <ThemedView
+                type="backgroundElement"
+                style={[
+                  styles.photo,
+                  !preview && { borderWidth: 1.5, borderStyle: "dashed", borderColor: theme.borderStrong },
+                ]}
+              >
+                {preview ? (
+                  <Image
+                    source={{ uri: preview }}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
                   />
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Elegir de la galería
-                  </ThemedText>
-                </View>
-              )}
-            </ThemedView>
-          </Pressable>
-          {preview ? (
+                ) : (
+                  <View style={styles.photoEmpty}>
+                    <Ionicons
+                      name="camera-outline"
+                      size={36}
+                      color={theme.textSecondary}
+                    />
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Elegir de la galería
+                    </ThemedText>
+                  </View>
+                )}
+              </ThemedView>
+            </Pressable>
+            {preview ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                Toca la foto para cambiarla.
+              </ThemedText>
+            ) : null}
+            {errors.imagen ? (
+              <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                {errors.imagen}
+              </ThemedText>
+            ) : null}
+          </View>
+
+          {id ? (
+            <GaleriaEditor prendaId={Number(id)} inicial={galeria} />
+          ) : (
             <ThemedText type="small" themeColor="textSecondary">
-              Toca la foto para cambiarla.
+              Guarda la prenda para poder agregar más fotos a su galería.
             </ThemedText>
-          ) : null}
-          {errors.imagen ? (
-            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
-              {errors.imagen}
-            </ThemedText>
-          ) : null}
-        </View>
+          )}
 
-        {id ? (
-          <GaleriaEditor prendaId={Number(id)} inicial={galeria} />
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            Guarda la prenda para poder agregar más fotos a su galería.
-          </ThemedText>
-        )}
+          <TextField
+            label="Nombre"
+            value={nombre}
+            onChangeText={setNombre}
+            editable={!saving}
+            error={errors.nombre}
+          />
+          <TextField
+            label="Precio"
+            value={precio}
+            onChangeText={setPrecio}
+            keyboardType="decimal-pad"
+            editable={!saving}
+            error={errors.precio}
+          />
 
-        <TextField
-          label="Nombre"
-          value={nombre}
-          onChangeText={setNombre}
-          editable={!saving}
-          error={errors.nombre}
-        />
-        <TextField
-          label="Precio"
-          value={precio}
-          onChangeText={setPrecio}
-          keyboardType="decimal-pad"
-          editable={!saving}
-          error={errors.precio}
-        />
-
-        <View style={styles.block}>
-          <ThemedText type="smallBold">Marca (opcional)</ThemedText>
-          <View style={styles.chips}>
-            {marcas.map((m) => (
-              <Chip
-                key={m}
-                label={m}
-                activo={marca === m}
-                onPress={() => setMarca(marca === m ? "" : m)}
-              />
-            ))}
+          <View style={styles.block}>
+            <ThemedText type="smallBold">Marca (opcional)</ThemedText>
+            <View style={styles.chips}>
+              {marcas.map((m) => (
+                <Chip
+                  key={m}
+                  label={m}
+                  activo={marca === m}
+                  onPress={() => setMarca(marca === m ? "" : m)}
+                />
+              ))}
+            </View>
+            {errors.marca ? (
+              <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                {errors.marca}
+              </ThemedText>
+            ) : null}
           </View>
-          {errors.marca ? (
-            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
-              {errors.marca}
-            </ThemedText>
-          ) : null}
-        </View>
 
-        <View style={styles.block}>
-          <ThemedText type="smallBold">Color</ThemedText>
-          <View style={styles.chips}>
-            {colores.map((c) => (
-              <ColorChip
-                key={c.valor}
-                color={c}
-                activo={color === c.valor}
-                onPress={() => setColor(c.valor)}
-              />
-            ))}
+          <View style={styles.block}>
+            <ThemedText type="smallBold">Color</ThemedText>
+            <View style={styles.chips}>
+              {colores.map((c) => (
+                <ColorChip
+                  key={c.valor}
+                  color={c}
+                  activo={color === c.valor}
+                  onPress={() => setColor(c.valor)}
+                />
+              ))}
+            </View>
+            {errors.color ? (
+              <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                {errors.color}
+              </ThemedText>
+            ) : null}
           </View>
-          {errors.color ? (
-            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
-              {errors.color}
-            </ThemedText>
-          ) : null}
-        </View>
 
-        <TextField
-          label="Stock"
-          value={stock}
-          onChangeText={setStock}
-          keyboardType="number-pad"
-          editable={!saving}
-          error={errors.stock}
-        />
+          <TextField
+            label="Stock"
+            value={stock}
+            onChangeText={setStock}
+            keyboardType="number-pad"
+            maxLength={5}
+            editable={!saving}
+            error={errors.stock}
+          />
 
-        <View style={styles.block}>
-          <ThemedText type="smallBold">Talla</ThemedText>
-          <View style={styles.chips}>
-            {TALLAS.map((t) => (
-              <Chip
-                key={t}
-                label={t}
-                activo={talla === t}
-                onPress={() => setTalla(t)}
-              />
-            ))}
+          <View style={styles.block}>
+            <ThemedText type="smallBold">Categoría</ThemedText>
+            <View style={styles.chips}>
+              {categorias.map((c) => (
+                <Chip
+                  key={c.id}
+                  label={c.nombre}
+                  activo={categoria === c.id}
+                  onPress={() => cambiarCategoria(c.id)}
+                />
+              ))}
+            </View>
+            {errors.categoria ? (
+              <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                {errors.categoria}
+              </ThemedText>
+            ) : null}
           </View>
-          {errors.talla ? (
-            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
-              {errors.talla}
-            </ThemedText>
-          ) : null}
-        </View>
 
-        <View style={styles.block}>
-          <ThemedText type="smallBold">Categoría</ThemedText>
-          <View style={styles.chips}>
-            {categorias.map((c) => (
-              <Chip
-                key={c.id}
-                label={c.nombre}
-                activo={categoria === c.id}
-                onPress={() => setCategoria(c.id)}
-              />
-            ))}
+          <View style={styles.block}>
+            <ThemedText type="smallBold">¿Para quién es?</ThemedText>
+            <View style={styles.chips}>
+              {PUBLICOS.map((p) => (
+                <Chip
+                  key={p.valor}
+                  label={p.nombre}
+                  activo={publico === p.valor}
+                  onPress={() => cambiarPublico(p.valor)}
+                />
+              ))}
+            </View>
+            {errors.publico ? (
+              <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                {errors.publico}
+              </ThemedText>
+            ) : null}
           </View>
-          {errors.categoria ? (
-            <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
-              {errors.categoria}
-            </ThemedText>
-          ) : null}
-        </View>
 
-        <TextField
-          label="Descripción (opcional)"
-          value={descripcion}
-          onChangeText={setDescripcion}
-          multiline
-          editable={!saving}
-          style={styles.multiline}
-          error={errors.descripcion}
-        />
+          <View style={styles.block}>
+            <ThemedText type="smallBold">Talla</ThemedText>
+            {categoria === null ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                Elige primero una categoría para ver sus tallas.
+              </ThemedText>
+            ) : esUnitalla ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                Esta categoría es unitalla: no hace falta elegir talla.
+              </ThemedText>
+            ) : (
+              <>
+                {tipoTalla === "calzado" ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Número de calzado mexicano (MX).
+                  </ThemedText>
+                ) : publico === "infantil" ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Talla infantil por edad (años).
+                  </ThemedText>
+                ) : null}
+                <View style={styles.chips}>
+                  {opcionesTalla.map((t) => (
+                    <Chip
+                      key={t.valor}
+                      label={t.nombre}
+                      activo={talla === t.valor}
+                      onPress={() => setTalla(t.valor)}
+                    />
+                  ))}
+                </View>
+                {talla && !tallaValida ? (
+                  <ThemedText type="small" style={{ color: theme.danger }}>
+                    La talla actual ({talla}) no aplica para esta categoría. Elige una de la lista.
+                  </ThemedText>
+                ) : null}
+              </>
+            )}
+            {errors.talla ? (
+              <ThemedText type="small" style={[styles.error, { color: theme.danger }]}>
+                {errors.talla}
+              </ThemedText>
+            ) : null}
+          </View>
 
-        <PrimaryButton
-          title={id ? "Guardar cambios" : "Crear prenda"}
-          onPress={guardar}
-          loading={saving}
-        />
-      </ScrollView>
+          <TextField
+            label="Descripción (opcional)"
+            value={descripcion}
+            onChangeText={setDescripcion}
+            multiline
+            editable={!saving}
+            style={styles.multiline}
+            error={errors.descripcion}
+          />
+
+          <PrimaryButton
+            title={id ? "Guardar cambios" : "Crear prenda"}
+            onPress={guardar}
+            loading={saving}
+          />
+        </ScrollView>
+      </TecladoSeguro>
     </ThemedView>
   );
 }

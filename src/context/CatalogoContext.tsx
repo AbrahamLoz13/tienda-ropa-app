@@ -1,21 +1,26 @@
 import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useMemo,
-    useState,
-    type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
 } from "react";
 
 import { getColores, getMarcas } from "@/services/prendas";
+import { getTallas } from "@/services/tallas";
 import type { ColorOpcion } from "@/types/color";
+import type { GrupoTallas, Publico, TallaOpcion, TipoTalla } from "@/types/talla";
 
 type CatalogoCtx = {
   marcas: string[];
   colores: ColorOpcion[];
   loading: boolean;
   colorPorValor: (valor: string) => ColorOpcion | undefined;
+  /** Tallas por tipo de categoría y público (vienen del backend). */
+  tallas: GrupoTallas[];
+  tallasPara: (tipo: TipoTalla | undefined, publico: Publico) => TallaOpcion[];
   recargar: () => Promise<void>;
 };
 
@@ -24,13 +29,19 @@ const Ctx = createContext<CatalogoCtx | null>(null);
 export function CatalogoProvider({ children }: { children: ReactNode }) {
   const [marcas, setMarcas] = useState<string[]>([]);
   const [colores, setColores] = useState<ColorOpcion[]>([]);
+  const [tallas, setTallas] = useState<GrupoTallas[]>([]);
   const [loading, setLoading] = useState(true);
 
   const recargar = useCallback(async () => {
     try {
-      const [m, c] = await Promise.all([getMarcas(), getColores()]);
+      const [m, c, t] = await Promise.all([
+        getMarcas(),
+        getColores(),
+        getTallas().catch(() => [] as GrupoTallas[]),
+      ]);
       setMarcas(m);
       setColores(c);
+      setTallas(t);
     } catch {
       // si falla, las listas quedan vacías y se puede reintentar con recargar()
     } finally {
@@ -47,9 +58,15 @@ export function CatalogoProvider({ children }: { children: ReactNode }) {
     [colores],
   );
 
+  const tallasPara = useCallback(
+    (tipo: TipoTalla | undefined, publico: Publico) =>
+      tallas.find((g) => g.tipo === tipo)?.publicos[publico] ?? [],
+    [tallas],
+  );
+
   const value = useMemo(
-    () => ({ marcas, colores, loading, colorPorValor, recargar }),
-    [marcas, colores, loading, colorPorValor, recargar],
+    () => ({ marcas, colores, tallas, loading, colorPorValor, tallasPara, recargar }),
+    [marcas, colores, tallas, loading, colorPorValor, tallasPara, recargar],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

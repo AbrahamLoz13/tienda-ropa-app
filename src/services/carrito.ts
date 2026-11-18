@@ -1,11 +1,21 @@
 import { apiFetch } from "@/services/api";
 import type { Carrito, CarritoItem } from "@/types/carrito";
 
+// DRF manda los errores como lista (["mensaje"]); por si alguno llega como
+// texto suelto ("mensaje"), se aceptan las dos formas.
+function primero(valor: unknown): string | undefined {
+  if (Array.isArray(valor)) return valor[0] ? String(valor[0]) : undefined;
+  if (typeof valor === "string" && valor) return valor;
+  return undefined;
+}
+
 // Convierte la respuesta de error del backend en un mensaje legible.
 async function mensajeDe(res: Response): Promise<string> {
   const data = await res.json().catch(() => null);
-  if (data?.cantidad?.[0]) return data.cantidad[0];
-  if (data?.prenda?.[0]) return data.prenda[0];
+  const cantidad = primero(data?.cantidad);
+  if (cantidad) return cantidad;
+  const prenda = primero(data?.prenda);
+  if (prenda) return prenda;
   if (data?.detail) {
     const problemas: {
       nombre: string;

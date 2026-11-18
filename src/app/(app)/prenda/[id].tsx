@@ -27,12 +27,14 @@ import { PrimaryButton } from "@/components/primary-button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { EmptyState } from "@/components/ui-closetly";
+import { VisorFotos } from "@/components/visor-fotos";
 import { FontFamily, Radius, Spacing, formatoPrecio } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useTheme } from "@/hooks/use-theme";
 import { agregarAlCarrito } from "@/services/carrito";
 import { eliminarPrenda, getPrenda, toggleFavorito } from "@/services/prendas";
+import { textoTalla } from "@/services/tallas";
 import type { Prenda } from "@/types/prenda";
 
 export default function DetallePrenda() {
@@ -40,7 +42,7 @@ export default function DetallePrenda() {
   const router = useRouter();
   const theme = useTheme();
   const { isStaff } = useAuth();
-  const { refresh: refrescarCarrito } = useCart();
+  const { refresh: refrescarCarrito, enCarrito } = useCart();
   const { width } = useWindowDimensions();
   const [prenda, setPrenda] = useState<Prenda | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +51,7 @@ export default function DetallePrenda() {
   const [borrando, setBorrando] = useState(false);
   const [cantidad, setCantidad] = useState(1);
   const [agregando, setAgregando] = useState(false);
+  const [visorAbierto, setVisorAbierto] = useState(false);
   const { colorPorValor } = useCatalogo();
 
   const cargar = useCallback(() => {
@@ -61,6 +64,7 @@ export default function DetallePrenda() {
   const primeraVez = useRef(true);
   useFocusEffect(
     useCallback(() => {
+      refrescarCarrito();
       if (primeraVez.current) {
         primeraVez.current = false;
         setLoading(true);
@@ -68,7 +72,7 @@ export default function DetallePrenda() {
       } else {
         cargar();
       }
-    }, [cargar]),
+    }, [cargar, refrescarCarrito]),
   );
 
   const onFavorito = async () => {
@@ -212,7 +216,11 @@ export default function DetallePrenda() {
   if (!prenda) return null;
 
   const hayStock = prenda.stock > 0;
-  const cant = Math.min(cantidad, Math.max(prenda.stock, 1));
+  // Piezas que todavía se pueden añadir: stock menos las que ya están en el carrito.
+  const yaEnCarrito = enCarrito[prenda.id] ?? 0;
+  const porAnadir = Math.max(prenda.stock - yaEnCarrito, 0);
+  const puedeAnadir = porAnadir > 0;
+  const cant = Math.min(cantidad, Math.max(porAnadir, 1));
   const colorHex = colorPorValor(prenda.color)?.hex ?? "#bdbdbd";
 
   return (
@@ -245,15 +253,31 @@ export default function DetallePrenda() {
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
                 onMomentumScrollEnd={onScrollEnd}
-                renderItem={({ item }) => (
-                  <Image
-                    source={{ uri: item }}
-                    style={{ width: anchoGaleria, height: anchoGaleria * 1.05 }}
-                    contentFit="cover"
-                    transition={200}
-                  />
+                renderItem={({ item, index }) => (
+                  <Pressable
+                    onPress={() => {
+                      setIndice(index);
+                      setVisorAbierto(true);
+                    }}
+                    accessibilityRole="imagebutton"
+                    accessibilityLabel="Ampliar foto"
+                  >
+                    <Image
+                      source={{ uri: item }}
+                      style={{ width: anchoGaleria, height: anchoGaleria * 1.05 }}
+                      contentFit="cover"
+                      transition={200}
+                    />
+                  </Pressable>
                 )}
               />
+              {/* Indica que la foto se puede ampliar */}
+              <View
+                pointerEvents="none"
+                style={[styles.ampliar, { backgroundColor: theme.background }]}
+              >
+                <Ionicons name="expand-outline" size={18} color={theme.text} />
+              </View>
             </View>
             {fotos.length > 1 && (
               <>
@@ -344,21 +368,38 @@ export default function DetallePrenda() {
               type="caption"
               style={[styles.stockTxt, { color: hayStock ? theme.text : theme.danger }]}
             >
-              {hayStock ? `${prenda.stock} disponibles` : "Agotado"}
+              {hayStock
+                ? `${prenda.stock} disponibles${yaEnCarrito > 0 ? ` · ${yaEnCarrito} en tu carrito` : ""}`
+                : "Agotado"}
             </ThemedText>
           </View>
 
-          {/* Talla real de la prenda */}
+          {/* Talla real de la prenda y para quién es */}
           <View style={styles.opcion}>
-            <ThemedText type="smallBold">Talla</ThemedText>
+            <ThemedText type="smallBold">
+              {prenda.categoria_tipo_talla === "calzado" ? "Talla (calzado MX)" : "Talla"}
+            </ThemedText>
             <View style={styles.fila}>
               <View
                 style={[styles.tallaChip, { backgroundColor: theme.primary }]}
-                accessibilityLabel={`Talla ${prenda.talla}`}
+                accessibilityLabel={textoTalla(prenda.talla_nombre ?? prenda.talla)}
                 accessibilityState={{ selected: true }}
               >
                 <ThemedText style={[styles.tallaTxt, { color: theme.onPrimary }]}>
-                  {prenda.talla}
+                  {prenda.talla_nombre ?? prenda.talla}
+                </ThemedText>
+              </View>
+              <View
+                style={[styles.tallaChip, styles.publicoChip, { borderColor: theme.borderStrong }]}
+                accessibilityLabel={prenda.publico === "infantil" ? "Para niños" : "Para adulto"}
+              >
+                <Ionicons
+                  name={prenda.publico === "infantil" ? "happy-outline" : "person-outline"}
+                  size={15}
+                  color={theme.text}
+                />
+                <ThemedText style={styles.tallaTxt}>
+                  {prenda.publico === "infantil" ? "Infantil" : "Adulto"}
                 </ThemedText>
               </View>
             </View>
@@ -395,7 +436,7 @@ export default function DetallePrenda() {
           ) : null}
 
           <View style={[styles.compra, { borderTopColor: theme.border }]}>
-            {hayStock && (
+            {puedeAnadir && (
               <View style={styles.stepperFila}>
                 <ThemedText type="smallBold">Cantidad</ThemedText>
                 <View style={[styles.stepper, { backgroundColor: theme.backgroundElement }]}>
@@ -413,14 +454,14 @@ export default function DetallePrenda() {
                   </ThemedText>
                   <Pressable
                     onPress={() =>
-                      setCantidad(Math.min(prenda.stock, cant + 1))
+                      setCantidad(Math.min(porAnadir, cant + 1))
                     }
-                    disabled={cant >= prenda.stock || agregando}
+                    disabled={cant >= porAnadir || agregando}
                     hitSlop={6}
                     accessibilityLabel="Más"
                     style={[
                       styles.boton,
-                      cant >= prenda.stock && styles.botonOff,
+                      cant >= porAnadir && styles.botonOff,
                     ]}
                   >
                     <Ionicons name="add" size={18} color={theme.text} />
@@ -429,11 +470,17 @@ export default function DetallePrenda() {
               </View>
             )}
             <PrimaryButton
-              title={hayStock ? "Agregar al carrito" : "Agotado"}
-              icon={hayStock ? "cart-outline" : undefined}
+              title={
+                !hayStock
+                  ? "Agotado"
+                  : puedeAnadir
+                    ? "Agregar al carrito"
+                    : "Ya tienes todas en tu carrito"
+              }
+              icon={puedeAnadir ? "cart-outline" : undefined}
               onPress={agregar}
               loading={agregando}
-              disabled={!hayStock}
+              disabled={!puedeAnadir}
             />
             <PrimaryButton
               title={prenda.es_favorito ? "Quitar de favoritos" : "Agregar a favoritos"}
@@ -466,6 +513,16 @@ export default function DetallePrenda() {
           )}
         </View>
       </ScrollView>
+
+      <VisorFotos
+        fotos={fotos}
+        visible={visorAbierto}
+        indiceInicial={indice}
+        onClose={(i) => {
+          setVisorAbierto(false);
+          if (i !== indice) irAFoto(i);
+        }}
+      />
     </ThemedView>
   );
 }
@@ -482,6 +539,17 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     borderRadius: Radius.xl,
     overflow: "hidden",
+  },
+  ampliar: {
+    position: "absolute",
+    right: Spacing.three,
+    bottom: Spacing.three,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    opacity: 0.9,
   },
   noPhoto: { alignItems: "center", justifyContent: "center", gap: Spacing.two },
   dots: {
@@ -536,6 +604,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   tallaTxt: { fontFamily: FontFamily.semibold, fontSize: 14, lineHeight: 20 },
+  publicoChip: { flexDirection: "row", gap: 6, borderWidth: 1 },
   colorAro: {
     width: 38,
     height: 38,

@@ -2,6 +2,7 @@ import { apiFetch } from "@/services/api";
 import { buildMultipart } from "@/services/multipart";
 import type { Categoria } from "@/types/categoria";
 import type { Pagina } from "@/types/prenda";
+import type { TipoTalla } from "@/types/talla";
 
 export async function getCategorias(): Promise<Categoria[]> {
   const res = await apiFetch("/api/categorias/?page_size=50");
@@ -13,6 +14,7 @@ export async function getCategorias(): Promise<Categoria[]> {
 export type CategoriaInput = {
   nombre: string;
   descripcion: string;
+  tipo_talla: TipoTalla;
   imagenUri?: string | null;
 };
 
@@ -35,7 +37,7 @@ async function enviar(
   d: CategoriaInput,
 ): Promise<Categoria> {
   const { body, contentType } = await buildMultipart(
-    { nombre: d.nombre, descripcion: d.descripcion },
+    { nombre: d.nombre, descripcion: d.descripcion, tipo_talla: d.tipo_talla },
     d.imagenUri ? { campo: "imagen", uri: d.imagenUri } : null,
   );
   const res = await apiFetch(path, {

@@ -52,6 +52,7 @@ export type PrendaInput = {
   descripcion: string;
   precio: string;
   talla: string;
+  publico: "adulto" | "infantil";
   color: string;
   marca: string;
   stock: string;
@@ -73,6 +74,7 @@ async function toMultipart(d: PrendaInput) {
     descripcion: d.descripcion,
     precio: d.precio,
     talla: d.talla,
+    publico: d.publico,
     color: d.color,
     marca: d.marca,
     stock: d.stock,

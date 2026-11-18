@@ -2,8 +2,6 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { PrimaryButton } from "@/components/primary-button";
+import { TecladoSeguro } from "@/components/teclado-seguro";
 import { TextField } from "@/components/text-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -32,7 +31,12 @@ export default function RegisterScreen() {
 
   const validar = () => {
     const e: Record<string, string> = {};
-    if (!username.trim()) e.username = "Ingresa un nombre de usuario.";
+    const usuario = username.trim();
+    if (!usuario) e.username = "Ingresa un nombre de usuario.";
+    else if (usuario.length < 3)
+      e.username = "El usuario debe tener al menos 3 caracteres.";
+    else if (usuario.length > 20)
+      e.username = "El usuario no puede tener más de 20 caracteres.";
     if (!/^\S+@\S+\.\S+$/.test(email.trim()))
       e.email = "Ingresa un correo válido.";
     if (password.length < 8) e.password = "Mínimo 8 caracteres.";
@@ -61,10 +65,7 @@ export default function RegisterScreen() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <TecladoSeguro>
           <ScrollView
             contentContainerStyle={styles.container}
             keyboardShouldPersistTaps="handled"
@@ -89,6 +90,7 @@ export default function RegisterScreen() {
               placeholder="Tu nombre de usuario"
               value={username}
               onChangeText={setUsername}
+              maxLength={20}
               autoCapitalize="none"
               autoCorrect={false}
               editable={!loading}
@@ -145,7 +147,7 @@ export default function RegisterScreen() {
               </Pressable>
             </View>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </TecladoSeguro>
       </SafeAreaView>
     </ThemedView>
   );

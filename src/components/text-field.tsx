@@ -1,6 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState, type ComponentProps } from "react";
-import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { FontFamily, Radius, Spacing } from "@/constants/theme";
@@ -20,10 +26,13 @@ export function TextField({
   onFocus,
   onBlur,
   multiline,
+  secureTextEntry,
   ...props
 }: Props) {
   const theme = useTheme();
   const [foco, setFoco] = useState(false);
+  // Los campos de contraseña muestran un ojo para ver u ocultar lo escrito.
+  const [verTexto, setVerTexto] = useState(false);
 
   const borde = error ? theme.danger : foco ? theme.text : theme.borderStrong;
 
@@ -48,6 +57,7 @@ export function TextField({
         <TextInput
           placeholderTextColor={theme.textSecondary}
           multiline={multiline}
+          secureTextEntry={secureTextEntry && !verTexto}
           {...props}
           onFocus={(e) => {
             setFoco(true);
@@ -64,6 +74,20 @@ export function TextField({
             style,
           ]}
         />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setVerTexto((v) => !v)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={verTexto ? "Ocultar contraseña" : "Mostrar contraseña"}
+          >
+            <Ionicons
+              name={verTexto ? "eye-off-outline" : "eye-outline"}
+              size={20}
+              color={theme.textSecondary}
+            />
+          </Pressable>
+        ) : null}
       </View>
       {error ? (
         <View style={styles.errorFila}>

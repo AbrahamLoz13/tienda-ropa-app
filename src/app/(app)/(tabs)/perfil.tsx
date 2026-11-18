@@ -66,6 +66,11 @@ export default function Perfil() {
             </ThemedText>
             <MenuGroup>
               <MenuRow
+                icon="receipt-outline"
+                label="Mis pedidos"
+                onPress={() => router.push("/pedidos")}
+              />
+              <MenuRow
                 icon="heart-outline"
                 label="Mis favoritos"
                 onPress={() => router.push("/favoritos")}

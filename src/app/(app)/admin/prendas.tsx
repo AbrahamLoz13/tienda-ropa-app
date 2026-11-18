@@ -19,6 +19,7 @@ import { FontFamily, Radius, Spacing, formatoPrecio } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/hooks/use-theme";
 import { eliminarPrenda, getPrendas } from "@/services/prendas";
+import { textoTalla } from "@/services/tallas";
 import type { Prenda } from "@/types/prenda";
 
 const PAGE_SIZE = 20;
@@ -260,7 +261,8 @@ export default function PanelPrendas() {
               themeColor="textSecondary"
               numberOfLines={1}
             >
-              {item.categoria_nombre} · Talla {item.talla}
+              {item.categoria_nombre} · {textoTalla(item.talla_nombre ?? item.talla)}
+              {item.publico === "infantil" ? " · Infantil" : ""}
             </ThemedText>
             <View style={styles.filaPie}>
               <ThemedText type="smallBold">{formatoPrecio(item.precio)}</ThemedText>

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { FontFamily, Radius, Spacing, formatoPrecio } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { textoTalla } from "@/services/tallas";
 import type { Prenda } from "@/types/prenda";
 
 type Props = { prenda: Prenda; onPress?: () => void };
@@ -59,7 +60,8 @@ export function PrendaCard({ prenda, onPress }: Props) {
           {prenda.nombre}
         </ThemedText>
         <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-          {prenda.categoria_nombre} · Talla {prenda.talla}
+          {prenda.categoria_nombre} · {textoTalla(prenda.talla_nombre ?? prenda.talla)}
+          {prenda.publico === "infantil" ? " · Infantil" : ""}
         </ThemedText>
         <ThemedText style={styles.precio}>{formatoPrecio(prenda.precio)}</ThemedText>
       </View>

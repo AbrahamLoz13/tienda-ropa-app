@@ -1,3 +1,5 @@
+import type { Publico, TipoTalla } from "@/types/talla";
+
 export type ImagenPrenda = {
   id: number;
   imagen: string;
@@ -10,6 +12,9 @@ export type Prenda = {
   descripcion: string | null;
   precio: string;
   talla: string;
+  /** Cómo se muestra la talla: "M", "26 MX", "8 años", "Unitalla". */
+  talla_nombre: string;
+  publico: Publico;
   color: string;
   color_nombre: string;
   marca: string | null;
@@ -18,6 +23,7 @@ export type Prenda = {
   categoria: number;
   es_favorito: boolean;
   categoria_nombre: string;
+  categoria_tipo_talla: TipoTalla;
   imagenes: ImagenPrenda[];
   creado: string;
 };

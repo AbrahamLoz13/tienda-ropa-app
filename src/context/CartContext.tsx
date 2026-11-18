@@ -1,10 +1,10 @@
 import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useState,
-    type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
 } from "react";
 
 import { getCarrito } from "@/services/carrito";
@@ -12,6 +12,8 @@ import { getCarrito } from "@/services/carrito";
 type CartContextType = {
   piezas: number;
   setPiezas: (n: number) => void;
+  /** Piezas de cada prenda que ya están en el carrito: { [idPrenda]: cantidad } */
+  enCarrito: Record<number, number>;
   refresh: () => Promise<void>;
 };
 
@@ -19,11 +21,17 @@ const CartContext = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [piezas, setPiezas] = useState(0);
+  const [enCarrito, setEnCarrito] = useState<Record<number, number>>({});
 
   const refresh = useCallback(async () => {
     try {
       const c = await getCarrito();
       setPiezas(c.cantidad_total);
+      const porPrenda: Record<number, number> = {};
+      for (const item of c.items) {
+        porPrenda[item.prenda] = (porPrenda[item.prenda] ?? 0) + item.cantidad;
+      }
+      setEnCarrito(porPrenda);
     } catch {
       // si falla, se queda el número anterior
     }
@@ -34,7 +42,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   return (
-    <CartContext.Provider value={{ piezas, setPiezas, refresh }}>
+    <CartContext.Provider value={{ piezas, setPiezas, enCarrito, refresh }}>
       {children}
     </CartContext.Provider>
   );
