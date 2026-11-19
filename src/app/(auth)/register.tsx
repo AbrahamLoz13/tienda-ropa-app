@@ -19,6 +19,17 @@ import { FontFamily, Spacing } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { register, type ValidationError } from "@/services/auth";
 
+// Revisión rápida en el teléfono: la contraseña no debe contener el usuario ni el
+// inicio del correo (o al revés). El backend hace una revisión más completa.
+function pareceDato(password: string, datos: string[]): boolean {
+  const limpiar = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const p = limpiar(password);
+  return datos.some((d) => {
+    const x = limpiar(d);
+    return x.length >= 3 && (p.includes(x) || x.includes(p));
+  });
+}
+
 export default function RegisterScreen() {
   const router = useRouter();
   const { signIn } = useAuth();
@@ -40,6 +51,8 @@ export default function RegisterScreen() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim()))
       e.email = "Ingresa un correo válido.";
     if (password.length < 8) e.password = "Mínimo 8 caracteres.";
+    else if (pareceDato(password, [usuario, email.trim().split("@")[0]]))
+      e.password = "La contraseña se parece demasiado a tu usuario o correo.";
     if (confirm !== password) e.confirm = "Las contraseñas no coinciden.";
     setErrors(e);
     return Object.keys(e).length === 0;
