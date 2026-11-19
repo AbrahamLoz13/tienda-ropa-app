@@ -246,38 +246,3 @@ El módulo `src/config/api.ts` resuelve la IP de la máquina de desarrollo de ma
 ## 8. Guion de Exposición para el Estudiante
 
 > **Presentador:** *"Buenos días profesor y compañeros. Hoy les presentamos **Closetly**, una solución de comercio electrónico móvil desarrollada con React Native y Expo SDK 58, integrada a un backend de servicios RESTful."*
-
-### Estructura sugerida para la presentación (10 a 15 minutos):
-
-1. **Minuto 0:00 - 2:00 | Justificación y Problema:**
-   * Explicar el propósito de Closetly: experiencia de compra limpia y moderna en dispositivos móviles para tiendas de ropa y calzado.
-   * Resaltar el reto de manejar tallas dispares (ropa por letras, calzado numérico mexicano y accesorios unitalla).
-2. **Minuto 2:00 - 5:00 | Demostración en Vivo (Flujo del Cliente):**
-   * Mostrar el registro e inicio de sesión.
-   * Recorrer el catálogo, aplicar filtros combinados (color + talla + categoría) y mostrar el funcionamiento del buscador con *debounce*.
-   * Abrir una prenda, agregar piezas al carrito y completar la compra.
-   * Mostrar el historial de pedidos con el comprobante recién generado.
-3. **Minuto 5:00 - 8:00 | Demostración en Vivo (Flujo de Administrador):**
-   * Ingresar con cuenta de *Staff*.
-   * Mostrar cómo el perfil revela el botón del **Panel Administrativo**.
-   * Agregar una prenda nueva tomando/cargando una foto desde el dispositivo móvil.
-   * Explicar la selección múltiple para eliminación rápida de inventario.
-4. **Minuto 8:00 - 11:00 | Aspectos Técnicos Destacados:**
-   * Persistencia segura del Token mediante microprocesador de seguridad (`SecureStore`).
-   * Arquitectura de rutas declarativas con `expo-router`.
-   * Solución técnica al manejo de imágenes en `multipart/form-data`.
-5. **Minuto 11:00 - Final | Sesión de Preguntas y Respuestas:**
-   * Utilizar la tabla de preguntas clave del jurado para responder cualquier inquietud sobre concurrencia, rendimiento o diseño.
-
----
-
-## 9. Respuestas Maestras a Preguntas del Jurado Evaluador
-
-* **Profesor: ¿Qué pasa si dos clientes compran la última prenda al mismo tiempo?**  
-  * **Respuesta:** *"El control de concurrencia está protegido a nivel transaccional en el backend. Aunque ambos clientes hayan añadido el ítem al carrito, al momento de hacer el POST a `/api/carrito/comprar/`, el servidor valida atómicamente la disponibilidad. Quien procese primero obtiene la confirmación, y el segundo recibe un error 400 con un detalle descriptivo que la aplicación muestra al usuario indicando que el producto se agotó."*
-
-* **Profesor: ¿Por qué eligieron TypeScript estricto para todo el frontend?**  
-  * **Respuesta:** *"TypeScript previene errores de ejecución garantizando que los datos devueltos por el backend coincidan exactamente con lo que esperan los componentes. Al estar combinado con las rutas tipadas de Expo Router (`typedRoutes: true`), el compilador detecta enlaces rotos o parámetros faltantes antes de ejecutar la aplicación."*
-
-* **Profesor: ¿Cómo manejan el consumo de batería y datos con tantas imágenes?**  
-  * **Respuesta:** *"Utilizamos la librería nativa `expo-image`, la cual guarda en caché de disco local las imágenes descargadas, evitando solicitudes de red repetidas. Además, el catálogo implementa paginación infinita en lotes configurables desde el panel de ajustes, evitando cargar todo el inventario de golpe."*
