@@ -2,6 +2,7 @@ import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { useColorScheme } from "react-native";
 
+import { DialogoProvider } from "@/components/dialogo";
 import { Colors, FontFamily } from "@/constants/theme";
 import { AuthProvider } from "@/context/AuthContext";
 import { SettingsProvider } from "@/context/SettingsContext";
@@ -48,7 +49,10 @@ export default function RootLayout() {
     <ThemeProvider value={scheme === "dark" ? OscuroCloset : ClaroCloset}>
       <AuthProvider>
         <SettingsProvider>
-          <Stack screenOptions={{ headerShown: false }} />
+          {/* Avisos con el diseño de Closetly (reemplazan a Alert.alert) */}
+          <DialogoProvider>
+            <Stack screenOptions={{ headerShown: false }} />
+          </DialogoProvider>
         </SettingsProvider>
       </AuthProvider>
     </ThemeProvider>

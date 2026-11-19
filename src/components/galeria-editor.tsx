@@ -4,13 +4,13 @@ import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
 
+import { aviso } from "@/components/dialogo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Radius, Spacing } from "@/constants/theme";
@@ -40,9 +40,11 @@ export function GaleriaEditor({ prendaId, inicial }: Props) {
       const nueva = await agregarImagen(prendaId, res.assets[0].uri);
       setFotos((prev) => [...prev, nueva]);
     } catch (e) {
-      Alert.alert(
+      aviso(
         "No se pudo subir la foto",
         e instanceof Error ? e.message : "Intenta de nuevo.",
+        undefined,
+        "error",
       );
     } finally {
       setSubiendo(false);
@@ -50,7 +52,7 @@ export function GaleriaEditor({ prendaId, inicial }: Props) {
   };
 
   const quitar = (foto: Foto) => {
-    Alert.alert("Quitar foto", "¿Quitar esta foto de la galería?", [
+    aviso("Quitar foto", "¿Quitar esta foto de la galería?", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Quitar",
@@ -60,7 +62,7 @@ export function GaleriaEditor({ prendaId, inicial }: Props) {
             await eliminarImagen(prendaId, foto.id);
             setFotos((prev) => prev.filter((f) => f.id !== foto.id));
           } catch {
-            Alert.alert("Error", "No se pudo quitar la foto.");
+            aviso("Error", "No se pudo quitar la foto.", undefined, "error");
           }
         },
       },

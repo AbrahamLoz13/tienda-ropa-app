@@ -1,5 +1,6 @@
 import { BrandLogo } from "@/components/brand-logo";
 import { ColorDot } from "@/components/color-dot";
+import { aviso } from "@/components/dialogo";
 import { useCatalogo } from "@/context/CatalogoContext";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -12,7 +13,6 @@ import {
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   ScrollView,
@@ -93,15 +93,22 @@ export default function DetallePrenda() {
       setAgregando(true);
       await agregarAlCarrito(prenda.id, cantidad);
       await refrescarCarrito();
-      Alert.alert("Añadido al carrito", `${cantidad} × ${prenda.nombre}`, [
-        { text: "Seguir viendo", style: "cancel" },
-        { text: "Ver carrito", onPress: () => router.push("/carrito") },
-      ]);
+      aviso(
+        "Añadido al carrito",
+        `${cantidad} × ${prenda.nombre}`,
+        [
+          { text: "Seguir viendo", style: "cancel" },
+          { text: "Ver carrito", onPress: () => router.push("/carrito") },
+        ],
+        "carrito",
+      );
       setCantidad(1);
     } catch (e) {
-      Alert.alert(
+      aviso(
         "No se pudo añadir",
         e instanceof Error ? e.message : "Intenta de nuevo.",
+        undefined,
+        "error",
       );
     } finally {
       setAgregando(false);
@@ -118,7 +125,7 @@ export default function DetallePrenda() {
 
   const confirmarEliminar = () => {
     if (!prenda) return;
-    Alert.alert(
+    aviso(
       "Eliminar prenda",
       `¿Seguro que quieres eliminar "${prenda.nombre}"? No se puede deshacer.`,
       [
@@ -132,7 +139,7 @@ export default function DetallePrenda() {
               await eliminarPrenda(prenda.id);
               router.back();
             } catch {
-              Alert.alert("Error", "No se pudo eliminar. Intenta de nuevo.");
+              aviso("Error", "No se pudo eliminar. Intenta de nuevo.", undefined, "error");
             } finally {
               setBorrando(false);
             }

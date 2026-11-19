@@ -4,7 +4,6 @@ import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -13,6 +12,7 @@ import {
   View,
 } from "react-native";
 
+import { aviso } from "@/components/dialogo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { FontFamily, Radius, Spacing, formatoPrecio } from "@/constants/theme";
@@ -121,7 +121,7 @@ export default function PanelPrendas() {
 
   const eliminarSeleccion = () => {
     const ids = Array.from(seleccion);
-    Alert.alert(
+    aviso(
       "Eliminar prendas",
       `¿Eliminar ${ids.length} ${ids.length === 1 ? "prenda" : "prendas"}? No se puede deshacer.`,
       [
@@ -141,9 +141,11 @@ export default function PanelPrendas() {
             setSeleccion(new Set(fallidas));
             await cargar(1, true);
             if (fallidas.length > 0) {
-              Alert.alert(
+              aviso(
                 "Aviso",
                 `No se pudieron eliminar ${fallidas.length} de ${ids.length}. Siguen seleccionadas para que reintentes.`,
+                undefined,
+                "error",
               );
             }
           },

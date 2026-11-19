@@ -1,3 +1,4 @@
+import { aviso } from "@/components/dialogo";
 import { GaleriaEditor } from "@/components/galeria-editor";
 import type { Prenda } from "@/types/prenda";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,7 +8,6 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -201,7 +201,7 @@ export default function PrendaForm() {
       if (e instanceof Error && e.message === "VALIDACION") {
         setErrors((e as ApiValidationError).fields);
       } else {
-        Alert.alert("Error", "No se pudo guardar. Revisa tu conexión.");
+        aviso("Error", "No se pudo guardar. Revisa tu conexión.", undefined, "error");
       }
     } finally {
       setSaving(false);

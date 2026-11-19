@@ -5,7 +5,6 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -14,6 +13,7 @@ import {
   View,
 } from "react-native";
 
+import { aviso } from "@/components/dialogo";
 import { PrimaryButton } from "@/components/primary-button";
 import { TecladoSeguro } from "@/components/teclado-seguro";
 import { TextField } from "@/components/text-field";
@@ -126,9 +126,11 @@ export default function PanelCategorias() {
       if (e instanceof Error && e.message === "VALIDACION") {
         setErrors((e as CategoriaError).fields);
       } else {
-        Alert.alert(
+        aviso(
           "Error",
           `No se pudo guardar.\n${e instanceof Error ? e.message : ""}`,
+          undefined,
+          "error",
         );
       }
     } finally {
@@ -138,7 +140,7 @@ export default function PanelCategorias() {
 
   const confirmarEliminar = () => {
     if (!editando) return;
-    Alert.alert(
+    aviso(
       "Eliminar categoría",
       `¿Eliminar "${editando.nombre}"? No se puede deshacer.`,
       [
@@ -152,9 +154,11 @@ export default function PanelCategorias() {
               setModal(false);
               await cargar();
             } catch (e) {
-              Alert.alert(
+              aviso(
                 "No se pudo eliminar",
                 e instanceof Error ? e.message : "Intenta de nuevo.",
+                undefined,
+                "error",
               );
             }
           },

@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { aviso } from "@/components/dialogo";
 import { PrimaryButton } from "@/components/primary-button";
 import { TecladoSeguro } from "@/components/teclado-seguro";
 import { TextField } from "@/components/text-field";
@@ -55,7 +55,7 @@ export default function RegisterScreen() {
       if (err instanceof Error && err.message === "VALIDACION") {
         setErrors((err as ValidationError).fields);
       } else {
-        Alert.alert("Error", "No se pudo conectar con el servidor.");
+        aviso("Error", "No se pudo conectar con el servidor.", undefined, "error");
       }
     } finally {
       setLoading(false);

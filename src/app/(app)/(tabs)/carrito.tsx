@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ColorDot } from "@/components/color-dot";
+import { aviso } from "@/components/dialogo";
 import { PrimaryButton } from "@/components/primary-button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -70,9 +70,11 @@ export default function CarritoScreen() {
       setOcupado(id);
       await cambiarCantidad(id, cantidad);
     } catch (e) {
-      Alert.alert(
+      aviso(
         "Aviso",
         e instanceof Error ? e.message : "Intenta de nuevo.",
+        undefined,
+        "error",
       );
     } finally {
       await cargar();
@@ -85,7 +87,7 @@ export default function CarritoScreen() {
       setOcupado(id);
       await quitarDelCarrito(id);
     } catch {
-      Alert.alert("Error", "No se pudo quitar la prenda.");
+      aviso("Error", "No se pudo quitar la prenda.", undefined, "error");
     } finally {
       await cargar();
       setOcupado(null);
@@ -93,7 +95,7 @@ export default function CarritoScreen() {
   };
 
   const confirmarVaciar = () => {
-    Alert.alert("Vaciar carrito", "¿Quitar todas las prendas del carrito?", [
+    aviso("Vaciar carrito", "¿Quitar todas las prendas del carrito?", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Vaciar",
@@ -102,7 +104,7 @@ export default function CarritoScreen() {
           try {
             await vaciarCarrito();
           } catch {
-            Alert.alert("Error", "No se pudo vaciar el carrito.");
+            aviso("Error", "No se pudo vaciar el carrito.", undefined, "error");
           }
           await cargar();
         },
@@ -112,9 +114,9 @@ export default function CarritoScreen() {
 
   const confirmarCompra = () => {
     if (!carrito) return;
-    Alert.alert(
+    aviso(
       "Confirmar compra",
-      `${carrito.cantidad_total} ${carrito.cantidad_total === 1 ? "pieza" : "piezas"} por $${carrito.total}.`,
+      `${carrito.cantidad_total} ${carrito.cantidad_total === 1 ? "pieza" : "piezas"} por ${formatoPrecio(carrito.total)}.`,
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -123,9 +125,9 @@ export default function CarritoScreen() {
             try {
               setComprando(true);
               const pedido = await comprar();
-              Alert.alert(
+              aviso(
                 "¡Compra realizada!",
-                `Tu pedido #${pedido.id} por $${pedido.total} quedó confirmado.`,
+                `Tu pedido #${pedido.id} por ${formatoPrecio(pedido.total)} quedó confirmado.`,
                 [
                   { text: "Seguir comprando", style: "cancel" },
                   {
@@ -137,11 +139,14 @@ export default function CarritoScreen() {
                       }),
                   },
                 ],
+                "exito",
               );
             } catch (e) {
-              Alert.alert(
+              aviso(
                 "No se pudo completar la compra",
                 e instanceof Error ? e.message : "Intenta de nuevo.",
+                undefined,
+                "error",
               );
             } finally {
               await cargar();
@@ -150,6 +155,7 @@ export default function CarritoScreen() {
           },
         },
       ],
+      "pregunta",
     );
   };
 
